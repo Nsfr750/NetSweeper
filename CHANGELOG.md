@@ -1,0 +1,89 @@
+<!-- markdownlint-disable MD024 — i nomi di sezione (Aggiunto, Modificato, …) si ripetono per ogni versione per convenzione Keep a Changelog -->
+# Changelog
+
+Tutte le modifiche rilevanti a questo progetto saranno documentate in questo file.
+
+Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/),
+e il progetto aderisce al [Semantic Versioning 2.0.0](https://semver.org/lang/it/).
+
+## [1.1.0] - 2026-11-27
+
+### Aggiunto
+
+- Nuovi probe UDP con parsing delle risposte: SIP (5060), IKE/ISAKMP (500) e
+  IPsec NAT-T (4500), mDNS (5353), CLDAP/Active Directory (389), QUIC/HTTP3 (443),
+  STUN/TURN (3478), OpenVPN (1194), CoAP (5683), XDMCP (177) e A2S/Source engine (27015).
+- Regole di rilevamento dedicate per tutte le nuove porte UDP.
+- Editor delle regole integrato nell'interfaccia: creazione, modifica ed eliminazione
+  delle regole dal dialog «Regole…» con validazione immediata.
+- `version.py` con la versione dell'applicazione (Semantic Versioning 2.0.0).
+- `requirements.txt` con le dipendenze (PySide6, qrcode, pytest).
+- `logger.py`: logging su file con rotazione in `logs/net_sweeper.log`.
+- `view_log.py`: visualizzatore del file di log dall'interfaccia.
+- Barra dei menu (`menu.py`): File (Esporta, Report, Esci), Strumenti
+  (Regole, Visualizza log), Aiuto (Guida, Sponsor, Informazioni).
+- Dialog «Informazioni» (`about.py`), «Guida» (`help.py`) e «Sponsor»
+  (`sponsor.py`) con QR code per le donazioni generati senza PIL.
+- Tasto Chiudi rosso con testo bianco in basso a destra in tutte le finestre.
+- Suite di test pytest in `tests/` (82 test sul motore non-GUI).
+- Supporto IPv6: bersagli letterali e CIDR, ping `-6`, hostname risolvibili solo in v6.
+- Rilevamento euristico del sistema operativo dal TTL della risposta ping.
+- Scansione TCP SYN via raw socket (sperimentale, con fallback automatico alla
+  connect scan quando i privilegi/driver non sono disponibili).
+- Probe auth-safe: VNC (security type None), MQTT (CONNECT anonimo),
+  Zookeeper (comando `srvr`), MongoDB (`isMaster`), console Kibana.
+- Fingerprinting TLS: soggetto/emittente del certificato, autofirma, giorni
+  alla scadenza, cipher debole — con regole di rilevamento dedicate.
+- Porte TCP `top` ampliate con MQTT (1883) e Zookeeper (2181).
+- Modalità CLI headless: `--cli --targets … --ports … --out file.[json|csv|html|xml|md]`.
+- Export XML in stile `<nmaprun>` e report Markdown (anche da GUI).
+- Storico delle scansioni su SQLite (`logs/scans.db`): salvataggio automatico
+  a fine scansione e dialog «Storico scansioni…» per caricare/ eliminare.
+- Confronto tra scansioni: diff porte/problemi contro un export JSON precedente.
+- Profili di scansione: salvataggio/caricamento della configurazione in JSON.
+- Schedulazione: ripetizione automatica della scansione ogni N minuti.
+- Aggiornamento delle regole online da URL https con verifica SHA-256 opzionale.
+- Internazionalizzazione dell'interfaccia (`lang/`): italiano e inglese con
+  cambio lingua live dal menu Strumenti.
+- Tema scuro/chiaro selezionabile dal menu Strumenti → Tema (palette Fusion).
+- Preferenze persistenti in `config.json`: lingua e tema ricordati tra gli avvii.
+- SYN scan su Windows tramite Scapy + driver Npcap (i raw socket TCP sono
+  bloccati dal sistema); Scapy è una dipendenza opzionale.
+- Verifica della firma Ed25519 dei file regole scaricati da remoto: modulo
+  `ed25519.py` in puro Python (RFC 8032, senza dipendenze), chiave pubblica
+  configurabile via `rules_pubkey` in config.json o file `rules_pubkey.hex`;
+  firma attesa nel sidecar `<url>.sig`.
+- Ricerca CVE su NVD (API 2.0) dal menu Strumenti → Cerca CVE, con prefill
+  dal servizio del finding selezionato e apertura della pagina NVD.
+- Pacchetto pip: `pyproject.toml` con entry point console `netsweeper`.
+- Script di compilazione standalone `compile.py` (Nuitka one-file/standalone).
+- Icona dell'applicazione (`assets/icon.png`) sulla finestra e sui dialog,
+  inclusa come data file nella build Nuitka.
+- `compile.py` converte `assets/icon.png` in `assets/icon.ico`
+  (multi-risoluzione, via Wand/ImageMagick) e la usa come icona dell'eseguibile.
+
+## [1.0.0] - 2026-11-27
+
+### Aggiunto
+
+- Interfaccia grafica PySide6 con configurazione guidata della scansione.
+- Discovery host: ping ICMP con fallback su porte TCP comuni.
+- Scansione porte TCP multi-thread (1–500 thread) con identificazione servizio e banner grabbing.
+- Scansione porte UDP con probe dedicati per DNS, NTP, SNMP, NetBIOS, SSDP, TFTP, IPMI,
+  MSSQL Browser, Memcached, chargen e rpcbind.
+- Motore di rilevamento con oltre 30 regole predefinite:
+  - regole su porta (TCP e UDP) per esposizioni rischiose,
+  - regole su banner/versione per software vulnerabile o a fine vita,
+  - controlli integrati: Redis/Memcached/Elasticsearch/FTP senza autenticazione,
+    SNMP community `public`, resolver DNS aperti, TLS obsoleti, header HTTP mancanti.
+- Regole di rilevamento personalizzabili: import/export da JSON con validazione,
+  deduplicazione e possibilità di sostituire o aggiungere alle regole esistenti.
+- Esportazione dei risultati in JSON e CSV.
+- Generazione di report professionale in HTML e PDF (A4) con riepilogo per severità,
+  riepilogo per host, dettaglio dei problemi ed elenco dei servizi.
+- Severità a 5 livelli: CRITICA, ALTA, MEDIA, BASSA, INFO.
+- Conferma obbligatoria dell'autorizzazione prima di ogni scansione.
+- Interruzione della scansione con conservazione dei risultati parziali.
+
+[1.1.0]: https://github.com/Nsfr750/Sweeper/releases/tag/v1.1.0
+[1.0.0]: https://github.com/Nsfr750/Sweeper/releases/tag/v1.0.0

@@ -1,0 +1,52 @@
+{
+  "scan": {
+    "started": "2026-11-27T22:46:59",
+    "ended": "2026-11-27T22:47:01",
+    "stopped": false,
+    "targets": "127.0.0.1",
+    "n_hosts": 1,
+    "tcp_count": 7,
+    "udp_count": 0,
+    "discovery": false
+  },
+  "open_ports": [
+    {
+      "host": "127.0.0.1",
+      "protocol": "tcp",
+      "port": 135,
+      "service": "msrpc",
+      "banner": ""
+    },
+    {
+      "host": "127.0.0.1",
+      "protocol": "tcp",
+      "port": 445,
+      "service": "smb",
+      "banner": ""
+    }
+  ],
+  "findings": [
+    {
+      "host": "127.0.0.1",
+      "port": 135,
+      "protocol": "tcp",
+      "service": "msrpc",
+      "severity": "MEDIA",
+      "title": "MSRPC esposto",
+      "description": "Superficie d'attacco Windows utile per enumerazione e movimento laterale.",
+      "remediation": "Limitare l'accesso alla rete interna.",
+      "origin": "predefinita"
+    },
+    {
+      "host": "127.0.0.1",
+      "port": 445,
+      "protocol": "tcp",
+      "service": "smb",
+      "severity": "MEDIA",
+      "title": "SMB esposto",
+      "description": "SMB esposto: verificare che SMBv1 sia disabilitato e che le patch (es. MS17-010) siano installate.",
+      "remediation": "Disabilitare SMBv1, applicare patch, filtrare dall'esterno.",
+      "origin": "predefinita"
+    }
+  ]
+}

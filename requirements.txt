@@ -1,0 +1,9 @@
+# Dipendenze runtime
+PySide6>=6.5.0
+qrcode>=7.4
+
+# Opzionale: SYN scan su Windows (richiede anche il driver Npcap)
+# scapy>=2.5
+
+# Sviluppo / test
+pytest>=8.0

@@ -1,0 +1,39 @@
+{
+  "_comment": "Esempio di regole personalizzate per NetSweeper. severity: CRITICA|ALTA|MEDIA|BASSA|INFO; protocol: tcp|udp|any; 'pattern' è una regex (case-insensitive) applicata al banner.",
+  "port_rules": [
+    {
+      "protocol": "tcp",
+      "port": 8161,
+      "severity": "ALTA",
+      "title": "Console ActiveMQ esposta",
+      "description": "La console web di ActiveMQ è raggiungibile dalla rete; versioni datate hanno RCE note.",
+      "remediation": "Limitare l'accesso alla console e aggiornare ActiveMQ."
+    },
+    {
+      "protocol": "udp",
+      "port": 5353,
+      "severity": "BASSA",
+      "title": "mDNS esposto",
+      "description": "Il servizio mDNS rivela nomi host e servizi della rete locale.",
+      "remediation": "Disabilitare mDNS sulle interfacce non necessarie."
+    }
+  ],
+  "version_rules": [
+    {
+      "protocol": "any",
+      "pattern": "nginx/1\\.(0|1[0-5])\\.",
+      "severity": "MEDIA",
+      "title": "nginx obsoleto",
+      "description": "Il ramo nginx rilevato non riceve più aggiornamenti di sicurezza (rilevamento da banner, possibili falsi positivi).",
+      "remediation": "Aggiornare nginx a una versione supportata."
+    },
+    {
+      "protocol": "tcp",
+      "pattern": "lighttpd/1\\.4\\.[0-4]\\d\\b",
+      "severity": "MEDIA",
+      "title": "lighttpd datato",
+      "description": "Versione lighttpd molto vecchia con vulnerabilità note.",
+      "remediation": "Aggiornare lighttpd."
+    }
+  ]
+}
