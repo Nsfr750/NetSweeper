@@ -60,8 +60,8 @@ pip install -r requirements.txt
 ## Installazione
 
 ```bash
-git clone https://github.com/Nsfr750/Sweeper.git
-cd Sweeper
+git clone https://github.com/Nsfr750/NetSweeper.git
+cd NetSweeper
 pip install -r requirements.txt
 ```
 
@@ -156,58 +156,22 @@ Un file di esempio è incluso: [`regole_esempio.json`](regole_esempio.json).
 - Per UDP vengono riportate solo le porte che rispondono al probe: l'assenza di risposta
   può indicare porta chiusa, filtrata o servizio che ignora il probe.
 
-## Struttura del progetto
-
-```text
-Sweeper/
-├── net_sweeper.py        # applicazione completa (UI + motore di scansione + CLI)
-├── version.py            # versione SemVer 2.0.0
-├── config.py             # preferenze persistenti (config.json)
-├── theme.py              # tema chiaro/scuro
-├── ed25519.py            # verifica firme Ed25519 (pure-Python, RFC 8032)
-├── cve.py                # ricerca CVE su NVD + dialog
-├── logger.py             # logging su file con rotazione (logs/)
-├── db.py                 # storico scansioni su SQLite (logs/scans.db)
-├── history.py            # dialog «Storico scansioni»
-├── view_log.py           # visualizzatore del log
-├── menu.py               # barra dei menu (File / Strumenti / Aiuto)
-├── about.py              # dialog «Informazioni»
-├── help.py               # dialog «Guida»
-├── sponsor.py            # dialog «Sponsor» con QR code
-├── lang/
-│   ├── language_manager.py  # funzione tr() e cambio lingua
-│   └── translations.py      # dizionari italiano/inglese
-├── requirements.txt      # dipendenze runtime + test
-├── requirements-build.txt# dipendenze di compilazione (Nuitka)
-├── pyproject.toml        # pacchetto pip (entry point: netsweeper)
-├── compile.py            # compilazione standalone con Nuitka
-├── tests/                # suite pytest
-│   └── test_net_sweeper.py
-├── assets/
-│   ├── icon.png          # icona dell'applicazione
-│   └── icon.ico          # icona multi-risoluzione per l'eseguibile (generata da compile.py)
-├── regole_esempio.json   # esempio di regole personalizzate
-├── report_scansione.html # esempio di report generato
-├── README.md
-├── CHANGELOG.md
-├── TO_DO.md
-├── SECURITY.md
-├── LICENSE               # GPLv3 (forma semplificata)
-└── API.md
-```
-
 ## Installazione come pacchetto e build standalone
 
+I file di build si trovano in `INST/`:
+
 ```bash
+copy INST\pyproject.toml .   # Linux/macOS: cp INST/pyproject.toml .
 pip install .                # installa il comando `netsweeper`
 pip install .[dev,syn]       # con test e scapy (SYN scan su Windows)
 
-pip install -r requirements-build.txt
-python compile.py            # eseguibile one-file in dist/ (Nuitka)
-python compile.py --no-onefile   # cartella standalone
+pip install -r INST/requirements-build.txt
+python INST/compile.py            # eseguibile one-file in dist/ (Nuitka)
+python INST/compile.py --no-onefile   # cartella standalone
 ```
 
-`compile.py` rigenera automaticamente `assets/icon.ico` (multi-risoluzione
+I comandi vanno eseguiti dalla radice del repository.
+`INST/compile.py` rigenera automaticamente `assets/icon.ico` (multi-risoluzione
 256→16 px) da `assets/icon.png` con Wand/ImageMagick e lo usa come icona
 dell'eseguibile.
 
@@ -227,9 +191,10 @@ CLI headless e i18n.
 
 ## Documentazione
 
-- [API.md](API.md) — API del modulo per uso programmatico
-- [SECURITY.md](SECURITY.md) — segnalazione vulnerabilità
+- [API.md](docs/API.md) — API del modulo per uso programmatico
+- [SECURITY.md](docs/SECURITY.md) — segnalazione vulnerabilità
 - [TO_DO.md](TO_DO.md) — roadmap
+- [STRUCT.md](docs/STRUCT.md) — struttura del progetto
 - [CHANGELOG.md](CHANGELOG.md) — cronologia delle versioni
 
 ## Licenza

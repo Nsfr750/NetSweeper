@@ -1,6 +1,0 @@
-# Dipendenze per la compilazione standalone (python compile.py)
--r requirements.txt
-nuitka>=2.4
-ordered-set>=4.1
-zstandard>=0.22
-Wand>=0.6.12      # conversione icona PNG→ICO (richiede ImageMagick installato)

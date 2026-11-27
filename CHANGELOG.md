@@ -61,6 +61,14 @@ e il progetto aderisce al [Semantic Versioning 2.0.0](https://semver.org/lang/it
   inclusa come data file nella build Nuitka.
 - `compile.py` converte `assets/icon.png` in `assets/icon.ico`
   (multi-risoluzione, via Wand/ImageMagick) e la usa come icona dell'eseguibile.
+- `docs/STRUCT.md`: struttura del progetto documentata.
+
+### Modificato
+
+- Documentazione spostata in `docs/` (`API.md`, `SECURITY.md`).
+- File di build spostati in `INST/` (`compile.py`, `pyproject.toml`,
+  `requirements-build.txt`, `clean_pycache.py`): i comandi vanno eseguiti
+  dalla radice del repository.
 
 ## [1.0.0] - 2026-11-27
 
@@ -85,5 +93,5 @@ e il progetto aderisce al [Semantic Versioning 2.0.0](https://semver.org/lang/it
 - Conferma obbligatoria dell'autorizzazione prima di ogni scansione.
 - Interruzione della scansione con conservazione dei risultati parziali.
 
-[1.1.0]: https://github.com/Nsfr750/Sweeper/releases/tag/v1.1.0
-[1.0.0]: https://github.com/Nsfr750/Sweeper/releases/tag/v1.0.0
+[1.1.0]: https://github.com/Nsfr750/NetSweeper/releases/tag/v1.1.0
+[1.0.0]: https://github.com/Nsfr750/NetSweeper/releases/tag/v1.0.0
