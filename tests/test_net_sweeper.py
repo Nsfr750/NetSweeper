@@ -477,6 +477,55 @@ class TestHelpers:
         with pytest.raises(ValueError):
             ns.fetch_rules("http://example.com/rules.json")
 
+    @pytest.mark.parametrize("host,expected", [
+        ("192.168.1.1", "192.168.1.1"), ("example.com", "example.com"),
+        ("::1", "[::1]"), ("2001:db8::1", "[2001:db8::1]"),
+    ])
+    def test_host_header(self, host, expected):
+        assert ns.host_header(host) == expected
+
+    def test_syn_scan_ipv6_raises(self):
+        with pytest.raises(ValueError):
+            ns.syn_scan_port("::1", 80, 0.5)
+
+
+# --------------------------------------------------------------------------
+# Storico SQLite
+# --------------------------------------------------------------------------
+class TestHistoryDb:
+    def _meta(self):
+        from datetime import datetime
+        return dict(started=datetime(2026, 12, 14, 10, 0),
+                    ended=datetime(2026, 12, 14, 10, 5), stopped=False,
+                    targets="192.168.1.0/24", n_hosts=254, tcp_count=50,
+                    udp_count=22, discovery=False)
+
+    def test_meta_json_roundtrip(self):
+        sid = db.save_scan(self._meta(), [], [])
+        try:
+            meta = db.get_scan(sid)["meta"]
+        finally:
+            db.delete_scan(sid)
+        assert meta["started"].year == 2026 and meta["ended"].hour == 10
+        assert meta["discovery"] is False and meta["stopped"] is False
+        assert meta["targets"] == "192.168.1.0/24"
+
+    def test_legacy_row_without_meta_json(self):
+        """Righe precedenti a meta_json restano leggibili e il report non crasha."""
+        import sqlite3
+        sid = db.save_scan(self._meta(), [], [])
+        try:
+            with sqlite3.connect(db.DB_FILE) as conn:
+                conn.execute("UPDATE scans SET meta_json = NULL WHERE id = ?",
+                             (sid,))
+            scan = db.get_scan(sid)
+            assert scan["meta"]["started"] is not None  # stringa ISO
+            page = ns.build_report_html(scan["meta"], scan["open_ports"],
+                                        scan["findings"])
+            assert "Report di scansione di rete" in page
+        finally:
+            db.delete_scan(sid)
+
 
 # --------------------------------------------------------------------------
 # Nuovi controlli analyze

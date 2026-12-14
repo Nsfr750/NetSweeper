@@ -187,8 +187,7 @@ config.json
 logs/
 test_out.*
 
-# Chiavi Ed25519 locali (vedi docs/SIGNING.md): non versionare
-rules_seckey.hex
-rules_pubkey.hex
-*.sig
-!examples/*.sig
+# Chiavi Ed25519 locali nella radice (vedi docs/SIGNING.md): non versionare
+/rules_seckey.hex
+/rules_pubkey.hex
+/build_seckey.hex

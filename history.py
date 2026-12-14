@@ -26,7 +26,7 @@ class HistoryDialog(QDialog):
         lay = QVBoxLayout(self)
 
         self.table = QTableWidget(0, len(self.COLS))
-        self.table.setHorizontalHeaderLabels(self.COLS)
+        self.table.setHorizontalHeaderLabels([tr(c) for c in self.COLS])
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.verticalHeader().setVisible(False)
@@ -77,7 +77,7 @@ class HistoryDialog(QDialog):
         sid = self._selected_id()
         if sid is None:
             QMessageBox.information(self, tr("Nessuna selezione"),
-                                    tr("Seleziona una regola da modificare."))
+                                    tr("Seleziona una scansione da caricare."))
             return
         scan = db.get_scan(sid)
         if scan is None:

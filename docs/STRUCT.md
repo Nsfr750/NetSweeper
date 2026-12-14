@@ -43,7 +43,8 @@ NetSweeper/
 │   └── test_net_sweeper.py # Test del motore (componenti non-GUI)
 │
 ├── INST/                   # Installazione e compilazione
-│   ├── compile.py          # Compilazione standalone con Nuitka
+│   ├── compile.py          # Compilazione standalone con Nuitka (+ firma post-build)
+│   ├── sign_build.py       # Firma/verifica del build (Ed25519 e Authenticode)
 │   ├── clean_pycache.py    # Pulizia delle cartelle __pycache__
 │   ├── pyproject.toml
 │   └── requirements-build.txt  # Dipendenze di build
@@ -108,7 +109,7 @@ NetSweeper/
 - **`tests/`** — test pytest dei componenti non-GUI; esecuzione con `pytest` dalla radice.
 - **`examples/`** — chiavi e firme di esempio per il flusso di pubblicazione
   regole; la chiave privata inclusa è solo dimostrativa (vedi `docs/SIGNING.md`).
-- **`INST/`** — strumenti di build: `compile.py` produce l'eseguibile standalone con Nuitka (`dist/net_sweeper.exe`), usando Wand per la conversione dell'icona PNG→ICO.
+- **`INST/`** — strumenti di build: `compile.py` produce l'eseguibile standalone con Nuitka (`dist/NetSweeper.exe`), usando Wand per la conversione dell'icona PNG→ICO; `sign_build.py` firma (Ed25519 e Authenticode) e verifica il build.
 - **`logs/`** — file generati a runtime (database dello storico e log). Non versionare i contenuti.
 
 ## File generati a runtime

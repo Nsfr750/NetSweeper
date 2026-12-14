@@ -106,3 +106,57 @@ radice del progetto e servire `regole_esempio.json` insieme a
 > **Attenzione**: la chiave privata di esempio è pubblica per definizione.
 > Chiunque può produrre firme valide con essa: generare sempre una coppia di
 > chiavi propria con `python ed25519.py genkey` prima di pubblicare regole.
+
+# Firma del build compilato
+
+`INST/sign_build.py` firma e verifica l'eseguibile prodotto da
+`INST/compile.py` con due meccanismi indipendenti, entrambi opzionali: il
+build può essere firmato con l'uno, con l'altro o con entrambi.
+
+## Firma Ed25519 del build
+
+Stessa tecnologia delle regole, con una coppia di chiavi dedicata:
+
+```bash
+python INST/sign_build.py --genkey
+```
+
+produce nella radice del progetto `build_seckey.hex` (privata, già in
+`.gitignore`) e `build_pubkey.hex` (pubblica, da distribuire col build).
+
+```bash
+python INST/sign_build.py                    # firma dist/NetSweeper.exe
+python INST/sign_build.py --exe percorso.exe # firma un file specifico
+```
+
+crea accanto all'eseguibile `<exe>.sig` e `<exe>.sha256`, e copia
+`build_pubkey.hex` in `dist/` da allegare al rilascio.
+
+## Firma Authenticode (Windows)
+
+Richiede `signtool.exe` (Windows SDK, trovato automaticamente in `PATH` o
+in `Windows Kits\10\bin\…\x64`) e un certificato configurato via ambiente:
+
+| Variabile | Contenuto |
+| ------ | ------ |
+| `NS_SIGN_PFX` | percorso del file `.pfx` |
+| `NS_SIGN_PASSWORD` | password del `.pfx` (facoltativa) |
+| `NS_SIGN_THUMBPRINT` | alternativa al `.pfx`: certificato nel cert store |
+| `NS_SIGN_TIMESTAMP` | server RFC 3161 (default `http://timestamp.digicert.com`) |
+
+Se nessuna variabile è impostata il passo Authenticode è saltato.
+
+## Verifica
+
+```bash
+python INST/sign_build.py --verify
+```
+
+verifica la firma Ed25519 (`.sig` + `build_pubkey.hex`) e, su Windows con
+signtool disponibile, la firma Authenticode (`signtool verify /pa`; per i
+certificati autofirmati la verifica è solo di presenza). Codice di uscita
+`0` se ogni firma presente è valida, `1` in caso di firma invalida, `2` se
+l'eseguibile non esiste.
+
+`INST/compile.py` lancia automaticamente `sign_build.py` a build riuscito;
+usare `python INST/compile.py --no-sign` per compilarlo senza firmarlo.

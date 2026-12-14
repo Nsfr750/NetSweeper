@@ -24,6 +24,22 @@ e il progetto aderisce al [Semantic Versioning 2.0.0](https://semver.org/lang/it
   `config.json`): bersagli, porte, protocolli, thread, timeout, SYN,
   discovery e ripetizione ripristinati all'avvio; include anche il
   salvataggio del timer di ripetizione nei profili JSON.
+- Firma del build compilato (`INST/sign_build.py`, invocato da
+  `compile.py`): firma Ed25519 con chiave dedicata `build_seckey.hex`
+  (sidecar `.sig` + `.sha256`) e firma Authenticode opzionale via
+  `signtool.exe` (certificato in `NS_SIGN_PFX`/`NS_SIGN_THUMBPRINT`,
+  timestamp RFC 3161). `--verify` verifica entrambe le firme.
+
+### Corretto
+
+- Report HTML/PDF in crash sulle scansioni caricate dallo storico
+  (`started` serializzato come stringa); lo storico ora persiste il meta
+  completo (`meta_json` con `ended` e `discovery`, migrazione automatica).
+- `history.py`: messaggio errato al caricamento senza selezione e
+  intestazioni della tabella non tradotte.
+- Header HTTP `Host:` malformato per bersagli IPv6 letterali.
+- SYN scan su IPv6: messaggio di log fuorviante sostituito da fallback
+  esplicito a connect scan.
 
 ## [1.1.0] - 2026-11-27
 

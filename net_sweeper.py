@@ -616,6 +616,11 @@ def _cert_meta(tls_sock) -> dict:
                 pass
 
 
+def host_header(host: str) -> str:
+    """Valore dell'header HTTP ``Host`` (parentesi quadre per IPv6 letterale)."""
+    return f"[{host}]" if ":" in host else host
+
+
 def http_probe(host, port, timeout, tls):
     raw = socket.create_connection((host, port), timeout)
     raw.settimeout(timeout)
@@ -634,7 +639,8 @@ def http_probe(host, port, timeout, tls):
             meta.update(_cert_meta(sock))
         method = "GET" if port in (9200, 2375, 5601) else "HEAD"
         path = "/version" if port == 2375 else "/"
-        req = (f"{method} {path} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: NetSweeper/{VERSION}\r\n"
+        req = (f"{method} {path} HTTP/1.1\r\nHost: {host_header(host)}\r\n"
+               f"User-Agent: NetSweeper/{VERSION}\r\n"
                f"Accept: */*\r\nConnection: close\r\n\r\n")
         sock.sendall(req.encode())
         data = b""
@@ -1208,8 +1214,10 @@ def syn_scan_port(host, port, timeout, source_port: int = 0) -> bool:
     Restituisce True su SYN-ACK, False su RST o timeout. Su Windows usa
     Scapy/Npcap (i raw socket TCP sono bloccati dal sistema), altrove un
     raw socket costruito a mano. Solleva ``PermissionError`` se il mezzo
-    non è disponibile.
+    non è disponibile e ``ValueError`` per bersagli IPv6.
     """
+    if ":" in host:
+        raise ValueError("SYN scan supporta solo bersagli IPv4")
     dst = socket.gethostbyname(host)  # IPv4
     if os.name == "nt":
         return _syn_scapy(host, port, timeout, source_port)
@@ -1479,7 +1487,7 @@ def build_report_html(meta: dict, open_ports: list, findings: list, rules_summar
         counts[f["severity"]] += 1
     ordered = sorted(findings, key=lambda f: (-SEV_RANK[f["severity"]], host_key(f["host"]), f["port"]))
 
-    started, ended = meta.get("started"), meta.get("ended")
+    started, ended = db.parse_dt(meta.get("started")), db.parse_dt(meta.get("ended"))
     duration = ""
     if started and ended:
         secs = int((ended - started).total_seconds())
@@ -1513,7 +1521,8 @@ def build_report_html(meta: dict, open_ports: list, findings: list, rules_summar
     p.append("<h1>Report di scansione di rete</h1>")
     p.append(table_open)
     rows = [
-        ("Data", started.strftime("%d/%m/%Y %H:%M:%S") if started else "—"),
+        ("Data", started.strftime("%d/%m/%Y %H:%M:%S")
+         if started else str(meta.get("started") or "—")),
         ("Durata", duration or "—"),
         ("Bersagli", meta.get("targets", "—")),
         ("Host scansionati", str(meta.get("n_hosts", "—"))),
@@ -1627,6 +1636,7 @@ class ScanWorker(QThread):
         self.cfg = cfg
         self._stop = threading.Event()
         self._syn_failed = False
+        self._syn_v6_warned = False
 
     def stop(self):
         self._stop.set()
@@ -1666,7 +1676,11 @@ class ScanWorker(QThread):
         if self._stop.is_set():
             return False
         open_ = None
-        if self.cfg.syn:
+        if self.cfg.syn and ":" in host:
+            if not self._syn_v6_warned:
+                self._syn_v6_warned = True
+                self.log.emit("SYN scan non supportata su IPv6: uso la connect scan")
+        elif self.cfg.syn:
             try:
                 open_ = syn_scan_port(host, port, self.cfg.timeout)
             except (OSError, PermissionError):
