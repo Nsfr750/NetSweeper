@@ -1,7 +1,8 @@
 """Ricerca CVE su NVD (National Vulnerability Database) per NetSweeper.
 
 Usa l'API pubblica 2.0 di NVD (``services.nvd.nist.gov``), che non richiede
-chiavi per un uso occasionale (rate limit ~5 richieste / 30 s).
+chiavi per un uso occasionale (rate limit ~5 richieste / 30 s). Con la
+chiave ``nvd_api_key`` in ``config.json`` il limite sale a ~50/30 s.
 """
 
 import json
@@ -16,6 +17,7 @@ from PySide6.QtWidgets import (
     QTableWidget, QTableWidgetItem, QVBoxLayout,
 )
 
+import config
 from lang.language_manager import tr
 from version import VERSION
 
@@ -138,8 +140,11 @@ def parse_nvd(payload: dict) -> list[dict]:
 def _query(params: dict, timeout: float) -> list[dict]:
     """Interroga l'API NVD e restituisce le CVE normalizzate."""
     qs = urllib.parse.urlencode(params)
-    req = urllib.request.Request(f"{NVD_API}?{qs}",
-                                 headers={"User-Agent": f"NetSweeper/{VERSION}"})
+    headers = {"User-Agent": f"NetSweeper/{VERSION}"}
+    api_key = str(config.get("nvd_api_key", "")).strip()
+    if api_key:  # chiave opzionale: estende il rate limit dell'API
+        headers["apiKey"] = api_key
+    req = urllib.request.Request(f"{NVD_API}?{qs}", headers=headers)
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return parse_nvd(json.loads(resp.read().decode("utf-8")))
 

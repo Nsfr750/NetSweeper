@@ -65,12 +65,16 @@ class HistoryDialog(QDialog):
         self.table.resizeColumnsToContents()
         self.table.horizontalHeader().setStretchLastSection(True)
 
-    def _selected_id(self) -> int | None:
-        """Restituisce l'id della scansione selezionata, o None."""
+    def _selected_ids(self) -> list[int]:
+        """Id delle scansioni selezionate (supporta la multi-selezione)."""
         rows = {idx.row() for idx in self.table.selectedIndexes()}
-        if not rows:
-            return None
-        return int(self.table.item(rows.pop(), 0).text())
+        return [int(self.table.item(r, 0).text())
+                for r in sorted(rows) if self.table.item(r, 0)]
+
+    def _selected_id(self) -> int | None:
+        """Restituisce l'id della prima scansione selezionata, o None."""
+        ids = self._selected_ids()
+        return ids[0] if ids else None
 
     def do_load(self):
         """Carica la scansione selezionata nella finestra principale."""
@@ -87,11 +91,15 @@ class HistoryDialog(QDialog):
         self.accept()
 
     def do_delete(self):
-        """Elimina la scansione selezionata previa conferma."""
-        sid = self._selected_id()
-        if sid is None:
+        """Elimina le scansioni selezionate previa conferma."""
+        ids = self._selected_ids()
+        if not ids:
             return
-        if QMessageBox.question(self, tr("Elimina"),
-                                f"Eliminare la scansione #{sid}?") == QMessageBox.Yes:
-            db.delete_scan(sid)
+        if len(ids) == 1:
+            msg = f"Eliminare la scansione #{ids[0]}?"
+        else:
+            msg = f"{tr('Eliminare le scansioni selezionate')} ({len(ids)})?"
+        if QMessageBox.question(self, tr("Elimina"), msg) == QMessageBox.Yes:
+            for sid in ids:
+                db.delete_scan(sid)
             self.refresh()

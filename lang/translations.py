@@ -115,6 +115,8 @@ TRANSLATIONS = {
         "Esiste già una regola identica.": "An identical rule already exists.",
         "Elimina regola": "Delete rule",
         "Eliminare la regola": "Delete rule",
+        "Eliminare le regole selezionate": "Delete the selected rules",
+        "Eliminare le scansioni selezionate": "Delete the selected scans",
         "porta": "port",
         "versione/banner": "version/banner",
         # editor regole

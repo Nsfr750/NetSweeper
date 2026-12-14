@@ -180,7 +180,6 @@ cython_debug/
 .cursorignore
 .cursorindexingignore
 TXT.txt
-/INST
 
 # File di runtime NetSweeper
 config.json
@@ -191,3 +190,4 @@ test_out.*
 /rules_seckey.hex
 /rules_pubkey.hex
 /build_seckey.hex
+.windsurf/rules

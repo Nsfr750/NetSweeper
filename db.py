@@ -78,12 +78,13 @@ def list_scans(limit: int = 200) -> list[dict]:
     out = []
     with _conn() as conn:
         rows = conn.execute(
-            "SELECT id, started, targets, n_hosts, open_json, findings_json"
+            "SELECT id, started, targets, n_hosts,"
+            " json_array_length(open_json), json_array_length(findings_json)"
             " FROM scans ORDER BY id DESC LIMIT ?", (limit,))
-        for sid, started, targets, n_hosts, oj, fj in rows:
+        for sid, started, targets, n_hosts, n_ports, n_findings in rows:
             out.append(dict(
                 id=sid, started=started, targets=targets, n_hosts=n_hosts,
-                n_ports=len(json.loads(oj)), n_findings=len(json.loads(fj))))
+                n_ports=n_ports, n_findings=n_findings))
     return out
 
 
