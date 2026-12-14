@@ -8,7 +8,7 @@ NetSweeper/
 ├── config.py               # Preferenze persistenti (config.json): lingua, tema, chiavi
 ├── cve.py                  # Ricerca CVE sull'API pubblica NVD 2.0
 ├── db.py                   # Storico delle scansioni su SQLite (logs/scans.db)
-├── ed25519.py              # Verifica firme Ed25519 in puro Python (RFC 8032)
+├── ed25519.py              # Firme Ed25519 in puro Python (RFC 8032) + CLI per i publisher
 ├── history.py              # Dialog dello storico delle scansioni
 ├── theme.py                # Tema interfaccia chiaro/scuro
 ├── menu.py                 # Costruzione della barra dei menu
@@ -30,7 +30,14 @@ NetSweeper/
 │
 ├── docs/                   # Documentazione
 │   ├── API.md              # API del motore per uso programmatico
+│   ├── SIGNING.md          # Flusso di firma Ed25519 per chi pubblica regole
 │   └── STRUCT.md           # Questo file
+
+├── examples/               # Artefatti di esempio per la firma delle regole
+│   ├── rules_seckey.hex    # Chiave privata di esempio (non usare per pubblicare)
+│   ├── rules_pubkey.hex    # Chiave pubblica di esempio
+│   ├── example.sig         # Firma Ed25519 di regole_esempio.json
+│   └── example.sha256      # Checksum SHA-256 di regole_esempio.json
 │
 ├── tests/                  # Test (pytest)
 │   └── test_net_sweeper.py # Test del motore (componenti non-GUI)
@@ -69,10 +76,10 @@ NetSweeper/
 
 | File | Ruolo |
 | ------ | ------ |
-| `cve.py` | Dialog di ricerca CVE tramite API NVD (rate limit ~5 req/30 s senza chiave). |
+| `cve.py` | Dialog di ricerca CVE tramite API NVD (rate limit ~5 req/30 s senza chiave), con mappa banner → CPE per ricerche precise. |
 | `db.py` | Persistenza dello storico scansioni in `logs/scans.db` (SQLite, JSON serializzato). |
 | `history.py` | Dialog per consultare, caricare ed eliminare scansioni salvate. |
-| `ed25519.py` | Verifica (solo verifica, non firma) di firme Ed25519 per i file di regole scaricati da remoto. |
+| `ed25519.py` | Verifica e firma Ed25519 per i file di regole; include una CLI (`genkey`, `sign`, `verify`, `pubkey`) per chi pubblica regole. |
 
 ### Interfaccia
 
@@ -99,6 +106,8 @@ NetSweeper/
 - **`assets/`** — icone dell'applicazione.
 - **`docs/`** — documentazione in Markdown.
 - **`tests/`** — test pytest dei componenti non-GUI; esecuzione con `pytest` dalla radice.
+- **`examples/`** — chiavi e firme di esempio per il flusso di pubblicazione
+  regole; la chiave privata inclusa è solo dimostrativa (vedi `docs/SIGNING.md`).
 - **`INST/`** — strumenti di build: `compile.py` produce l'eseguibile standalone con Nuitka (`dist/net_sweeper.exe`), usando Wand per la conversione dell'icona PNG→ICO.
 - **`logs/`** — file generati a runtime (database dello storico e log). Non versionare i contenuti.
 

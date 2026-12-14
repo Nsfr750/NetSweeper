@@ -6,11 +6,16 @@ Nessun compito in corso.
 
 ## Pianificato
 
-- [ ] File `example.sig`/`rules_pubkey.hex` di esempio e flusso di firma documentato per chi pubblica regole
-- [ ] Mappa banner → CPE per ricerche CVE più precise
-- [ ] Persistenza completa dell'ultima configurazione di scansione (non solo lingua/tema)
+Nessun compito pianificato.
 
 ## Fatto
+
+- [x] File `example.sig`/`rules_pubkey.hex` di esempio (in `examples/`) e
+      flusso di firma documentato (`docs/SIGNING.md`, CLI `ed25519.py`)
+- [x] Mappa banner → CPE per ricerche CVE più precise (`BANNER_CPE` in
+      `cve.py`, ricerca NVD per `cpeName` con ripiego su parola chiave)
+- [x] Persistenza completa dell'ultima configurazione di scansione
+      (`last_scan` in `config.json`, ripristinata all'avvio)
 
 - [x] Tema scuro/chiaro per l'interfaccia (menu Strumenti → Tema, palette Fusion)
 - [x] Preferenze persistenti in `config.json` (lingua e tema)

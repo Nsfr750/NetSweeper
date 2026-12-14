@@ -6,6 +6,25 @@ Tutte le modifiche rilevanti a questo progetto saranno documentate in questo fil
 Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/),
 e il progetto aderisce al [Semantic Versioning 2.0.0](https://semver.org/lang/it/).
 
+## [1.2.0] - 2026-12-14
+
+### Aggiunto
+
+- Mappa banner → CPE (`cve.py`, `BANNER_CPE`, ~50 prodotti): il dialog
+  «Cerca CVE» ricava un CPE 2.3 dal banner della porta selezionata e cerca
+  su NVD per `cpeName`, con ripiego automatico sulla parola chiave.
+- Firma Ed25519 in `ed25519.py` (`publickey`, `sign`) e CLI per chi
+  pubblica regole: `genkey`, `pubkey`, `sign`, `verify`.
+- `docs/SIGNING.md`: flusso documentato per pubblicare regole firmate
+  (chiavi, firma, sidecar `.sig`/`.sha256`, configurazione lato utente).
+- `examples/`: chiave privata/pubblica di esempio (`rules_seckey.hex`,
+  `rules_pubkey.hex`), firma `example.sig` e checksum `example.sha256`
+  di `regole_esempio.json`, riproducibili da un seed documentato.
+- Persistenza dell'ultima configurazione di scansione (`last_scan` in
+  `config.json`): bersagli, porte, protocolli, thread, timeout, SYN,
+  discovery e ripetizione ripristinati all'avvio; include anche il
+  salvataggio del timer di ripetizione nei profili JSON.
+
 ## [1.1.0] - 2026-11-27
 
 ### Aggiunto
@@ -93,5 +112,6 @@ e il progetto aderisce al [Semantic Versioning 2.0.0](https://semver.org/lang/it
 - Conferma obbligatoria dell'autorizzazione prima di ogni scansione.
 - Interruzione della scansione con conservazione dei risultati parziali.
 
+[1.2.0]: https://github.com/Nsfr750/NetSweeper/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Nsfr750/NetSweeper/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Nsfr750/NetSweeper/releases/tag/v1.0.0

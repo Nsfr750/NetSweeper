@@ -191,5 +191,10 @@ TRANSLATIONS = {
         "Score": "Score",
         "Errore": "Error",
         "Nessun risultato": "No results",
+        "Cerca per CPE": "Search by CPE",
+        "Risultati per CPE": "Results for CPE",
+        "Nessun risultato per il CPE": "No results for CPE",
+        "ripiego su parola chiave": "falling back to keyword search",
+        "Ricerca per parola chiave": "Keyword search",
     },
 }

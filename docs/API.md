@@ -535,7 +535,8 @@ set(key: str, value) -> None          # salva subito su disco
 
 Chiavi usate: `language` ("it"|"en"), `theme` ("light"|"dark"),
 `rules_pubkey` (chiave pubblica Ed25519 esadecimale per la verifica delle
-regole remote).
+regole remote), `last_scan` (dict con l'ultima configurazione di scansione:
+bersagli, porte, thread, timeout, flag TCP/UDP/SYN/discovery, ripetizione).
 
 ---
 
@@ -555,17 +556,27 @@ Il tema scuro è una `QPalette` scura costruita a mano; i widget con
 
 ## Modulo `ed25519`
 
-Verifica di firme Ed25519 in puro Python (RFC 8032, solo verifica, nessuna
-dipendenza).
+Firme Ed25519 in puro Python (RFC 8032, nessuna dipendenza).
 
 ```python
 verify(signature: bytes, message: bytes, public_key: bytes) -> bool
+publickey(seed: bytes) -> bytes                     # 32 byte -> 32 byte
+sign(seed: bytes, message: bytes) -> bytes          # firma di 64 byte
 ```
 
-Usata da `MainWindow.update_rules_online`: se è configurata una chiave
-pubblica (`rules_pubkey` in config o file `rules_pubkey.hex`), la firma è
-letta dal sidecar `<url>.sig` e l'importazione è rifiutata se non valida o
-non scaricabile.
+`verify` è usata da `MainWindow.update_rules_online`: se è configurata una
+chiave pubblica (`rules_pubkey` in config o file `rules_pubkey.hex`), la
+firma è letta dal sidecar `<url>.sig` e l'importazione è rifiutata se non
+valida o non scaricabile.
+
+`publickey` e `sign` servono a chi pubblica regole; la CLI inclusa gestisce
+chiavi e firme (vedi [SIGNING.md](SIGNING.md)):
+
+```bash
+python ed25519.py genkey            # rules_seckey.hex + rules_pubkey.hex
+python ed25519.py sign regole.json  # scrive regole.json.sig
+python ed25519.py verify regole.json
+```
 
 ---
 
@@ -576,11 +587,20 @@ Ricerca CVE sull'API pubblica NVD 2.0 (senza chiave, rate limit ~5 req/30 s).
 ```python
 parse_nvd(payload: dict) -> list[dict]         # {id,severity,score,published,description}
 search(keyword, limit=8, timeout=20) -> list[dict]
+search_cpe(cpe, limit=8, timeout=20) -> list[dict]
+cpe_from_banner(banner: str) -> str | None
 class CveDialog(QDialog)                        # ricerca con prefill + link NVD
 ```
 
-`CveDialog(parent, keyword)` precompila la ricerca; doppio clic su una riga
-apre la pagina `nvd.nist.gov` della CVE.
+`cpe_from_banner` mappa i banner dei servizi più comuni (`BANNER_CPE`,
+~50 prodotti) su un CPE 2.3 (es. `Apache/2.4.49` →
+`cpe:2.3:a:apache:http_server:2.4.49:*:*:*:*:*:*:*`); `search_cpe` usa il
+parametro `cpeName` dell'API NVD per corrispondenze precise.
+
+`CveDialog(parent, keyword, banner)` precompila la ricerca: se dal banner
+emerge un CPE la ricerca parte da quello (con ripiego automatico sulla
+parola chiave se senza risultati); doppio clic su una riga apre la pagina
+`nvd.nist.gov` della CVE.
 
 ## Strutture dati
 

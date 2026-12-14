@@ -1,8 +1,9 @@
 """Configurazione persistente di NetSweeper (file ``config.json``).
 
 Salva le preferenze utente (lingua, tema, chiave pubblica per la verifica
-delle regole remote) accanto all'applicazione. Gli errori di I/O sono
-tollerati: senza file o senza permessi di scrittura si usano i default.
+delle regole remote, ultima configurazione di scansione) accanto
+all'applicazione. Gli errori di I/O sono tollerati: senza file o senza
+permessi di scrittura si usano i default.
 """
 
 import json

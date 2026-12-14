@@ -17,7 +17,7 @@ import config  # noqa: E402
 import db  # noqa: E402
 import ed25519  # noqa: E402
 import net_sweeper as ns  # noqa: E402
-from cve import parse_nvd  # noqa: E402
+from cve import cpe_from_banner, parse_nvd  # noqa: E402
 from lang.language_manager import set_language, tr  # noqa: E402
 
 
@@ -293,6 +293,99 @@ class TestAnalyze:
         findings = ns.analyze("10.0.0.1", 5353, "mdns", "", {},
                               ns.RuleSet().rules, proto="udp")
         assert any("mDNS" in f["title"] for f in findings)
+
+
+# --------------------------------------------------------------------------
+# Ed25519: firma e verifica
+# --------------------------------------------------------------------------
+class TestEd25519:
+    # vettore ufficiale RFC 8032, TEST 1 (messaggio vuoto)
+    SK = bytes.fromhex("9d61b19deffd5a60ba844af492ec2cc4"
+                       "4449c5697b326919703bac031cae7f60")
+    PK = bytes.fromhex("d75a980182b10ab7d54bfed3c964073a"
+                       "0ee172f3daa62325af021a68f707511a")
+    SIG = bytes.fromhex("e5564300c360ac729086e2cc806e828a"
+                        "84877f1eb8e5d974d873e06522490155"
+                        "5fb8821590a33bacc61e39701cf9b46b"
+                        "d25bf5f0595bbe24655141438e7a100b")
+
+    def test_rfc8032_vector(self):
+        assert ed25519.publickey(self.SK) == self.PK
+        assert ed25519.sign(self.SK, b"") == self.SIG
+        assert ed25519.verify(self.SIG, b"", self.PK)
+
+    def test_roundtrip(self):
+        import os
+        seed = os.urandom(32)
+        pub = ed25519.publickey(seed)
+        sig = ed25519.sign(seed, b"regole.json")
+        assert len(sig) == 64 and len(pub) == 32
+        assert ed25519.verify(sig, b"regole.json", pub)
+
+    def test_verify_rejects_tampering(self):
+        import os
+        seed = os.urandom(32)
+        pub = ed25519.publickey(seed)
+        sig = ed25519.sign(seed, b"regole")
+        assert not ed25519.verify(sig, b"regole modificate", pub)
+        assert not ed25519.verify(sig, b"regole", os.urandom(32))
+
+    def test_sign_bad_seed(self):
+        with pytest.raises(ValueError):
+            ed25519.publickey(b"corto")
+
+    def test_cli_sign_verify(self, tmp_path):
+        seckey = tmp_path / "rules_seckey.hex"
+        pubkey = tmp_path / "rules_pubkey.hex"
+        rules = tmp_path / "regole.json"
+        seckey.write_text(self.SK.hex(), encoding="ascii")
+        pubkey.write_text(self.PK.hex(), encoding="ascii")
+        rules.write_bytes(b"{}")
+        assert ed25519._main(["sign", str(rules), "--seckey", str(seckey)]) == 0
+        assert (tmp_path / "regole.json.sig").exists()
+        assert ed25519._main(["verify", str(rules), "--pubkey",
+                              str(pubkey)]) == 0
+        rules.write_bytes(b'{"x": 1}')
+        assert ed25519._main(["verify", str(rules), "--pubkey",
+                              str(pubkey)]) == 1
+
+
+# --------------------------------------------------------------------------
+# Mappa banner -> CPE
+# --------------------------------------------------------------------------
+class TestCpeFromBanner:
+    def test_apache(self):
+        assert cpe_from_banner("HTTP/1.1 200 OK | Server: Apache/2.4.49") == (
+            "cpe:2.3:a:apache:http_server:2.4.49:*:*:*:*:*:*:*")
+
+    def test_nginx(self):
+        assert cpe_from_banner("Server: nginx/1.18.0") == (
+            "cpe:2.3:a:nginx:nginx:1.18.0:*:*:*:*:*:*:*")
+
+    def test_openssh(self):
+        assert cpe_from_banner("SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.1") == (
+            "cpe:2.3:a:openbsd:openssh:8.9p1:*:*:*:*:*:*:*")
+
+    def test_iis(self):
+        assert cpe_from_banner("Server: Microsoft-IIS/10.0") == (
+            "cpe:2.3:a:microsoft:internet_information_services"
+            ":10.0:*:*:*:*:*:*:*")
+
+    def test_proftpd(self):
+        assert cpe_from_banner("220 ProFTPD 1.3.5 Server") == (
+            "cpe:2.3:a:proftpd_project:proftpd:1.3.5:*:*:*:*:*:*:*")
+
+    def test_no_version_uses_wildcard(self):
+        assert cpe_from_banner("220 Pure-FTPd server") == (
+            "cpe:2.3:a:pureftpd:pure-ftpd:*:*:*:*:*:*:*:*")
+
+    def test_os_products(self):
+        assert cpe_from_banner("OpenWrt 22.03") == (
+            "cpe:2.3:o:openwrt:openwrt:22.03:*:*:*:*:*:*:*")
+
+    def test_unknown_banner(self):
+        assert cpe_from_banner("220 Servizio sconosciuto") is None
+        assert cpe_from_banner("") is None
 
 
 # --------------------------------------------------------------------------

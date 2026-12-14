@@ -181,3 +181,14 @@ cython_debug/
 .cursorindexingignore
 TXT.txt
 /INST
+
+# File di runtime NetSweeper
+config.json
+logs/
+test_out.*
+
+# Chiavi Ed25519 locali (vedi docs/SIGNING.md): non versionare
+rules_seckey.hex
+rules_pubkey.hex
+*.sig
+!examples/*.sig

@@ -28,11 +28,12 @@ Scanner di rete e rilevatore di esposizioni rischiose con interfaccia grafica **
   e cipher suite debole.
 - **Regole personalizzabili** — editor grafico, import/export JSON e
   **aggiornamento online** da URL https con verifica SHA-256 e, se configurata
-  una chiave pubblica, **firma Ed25519** (sidecar `<url>.sig`).
+  una chiave pubblica, **firma Ed25519** (sidecar `<url>.sig`; flusso di
+  firma per i publisher in [docs/SIGNING.md](docs/SIGNING.md)).
 - **Ricerca CVE** — interrogazione dell'API NVD dal menu Strumenti, con prefill
-  dal finding selezionato.
+  dal finding selezionato e ricerca per **CPE** ricavato dal banner.
 - **Tema scuro/chiaro** e **preferenze persistenti** in `config.json`
-  (lingua e tema ricordati tra gli avvii).
+  (lingua, tema e ultima configurazione di scansione ricordati tra gli avvii).
 - **Esportazione dati** in JSON, CSV, XML (stile Nmap) e Markdown.
 - **Report professionale** in HTML e PDF (A4), con riepilogo per severità, per host e dettaglio dei problemi.
 - **Storico scansioni** su SQLite (`logs/scans.db`) con dialog di consultazione e caricamento.
@@ -137,14 +138,17 @@ Un file di esempio è incluso: [`regole_esempio.json`](regole_esempio.json).
   (automatico a fine scansione), caricabili o eliminabili.
 - **Strumenti → Confronta con export JSON…** — diff di porte e problemi rispetto
   a una scansione precedente.
-- **File → Salva/Carica profilo…** — configurazione completa della scansione in JSON.
+- **File → Salva/Carica profilo…** — configurazione completa della scansione
+  in JSON; l'ultima configurazione usata è comunque ripristinata a ogni avvio.
 - **Strumenti → Aggiorna regole online…** — scarica regole da URL https. Se è
   configurata una chiave pubblica Ed25519 (`rules_pubkey` in `config.json` o
   file `rules_pubkey.hex`), viene verificata la firma nel sidecar `<url>.sig`
   e l'importazione è rifiutata se non valida; altrimenti si usa il checksum
-  SHA-256 del sidecar `<url>.sha256`.
-- **Strumenti → Cerca CVE (NVD)…** — ricerca per parola chiave sull'API NVD;
-  se è selezionato un finding, la ricerca parte dal suo servizio.
+  SHA-256 del sidecar `<url>.sha256`. Per pubblicare regole firmate vedere
+  [docs/SIGNING.md](docs/SIGNING.md) e gli artefatti di esempio in `examples/`.
+- **Strumenti → Cerca CVE (NVD)…** — ricerca sull'API NVD; se è selezionato
+  un finding, la ricerca parte dal servizio e, se il banner è riconosciuto,
+  dal CPE corrispondente (es. `Apache/2.4.49` → `apache:http_server`).
 - **Strumenti → Lingua / Language** — italiano o inglese, applicato a caldo
   e ricordato in `config.json`.
 - **Strumenti → Tema / Theme** — chiaro o scuro, persistente.

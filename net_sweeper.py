@@ -2178,6 +2178,7 @@ class MainWindow(QMainWindow):
         self.btn_report.clicked.connect(self.save_report)
         self.btn_clear.clicked.connect(self.clear)
         build_menu(self)
+        self._restore_last_scan()
         self.update_rules_label()
 
     # -- helpers ------------------------------------------------------------
@@ -2277,7 +2278,34 @@ class MainWindow(QMainWindow):
                 "tcp_ports": self.ports.text(), "udp": self.udp_chk.isChecked(),
                 "udp_ports": self.udp_ports.text(), "threads": self.threads.value(),
                 "timeout": self.timeout.value(), "syn": self.syn_chk.isChecked(),
-                "discovery": self.discovery.isChecked()}
+                "discovery": self.discovery.isChecked(),
+                "repeat": self.repeat_chk.isChecked(),
+                "repeat_min": self.repeat_min.value()}
+
+    def _apply_profile(self, p: dict):
+        """Applica un profilo (dict) ai campi della configurazione."""
+        self.target.setText(str(p.get("targets", self.target.text())))
+        self.tcp_chk.setChecked(bool(p.get("tcp", True)))
+        self.ports.setText(str(p.get("tcp_ports", self.ports.text())))
+        self.udp_chk.setChecked(bool(p.get("udp", False)))
+        self.udp_ports.setText(str(p.get("udp_ports", self.udp_ports.text())))
+        self.threads.setValue(int(p.get("threads", 100)))
+        self.timeout.setValue(float(p.get("timeout", 1.0)))
+        self.syn_chk.setChecked(bool(p.get("syn", False)))
+        self.discovery.setChecked(bool(p.get("discovery", True)))
+        if "repeat" in p:
+            self.repeat_chk.setChecked(bool(p["repeat"]))
+        if "repeat_min" in p:
+            self.repeat_min.setValue(int(p["repeat_min"]))
+
+    def _restore_last_scan(self):
+        """Ripristina nei campi l'ultima configurazione di scansione usata."""
+        try:
+            saved = config.get("last_scan")
+            if isinstance(saved, dict):
+                self._apply_profile(saved)
+        except (ValueError, TypeError):
+            pass
 
     def save_profile(self):
         """Salva la configurazione corrente in un file JSON."""
@@ -2303,15 +2331,7 @@ class MainWindow(QMainWindow):
                 p = json.load(fh)
             if not isinstance(p, dict):
                 raise ValueError("formato non valido")
-            self.target.setText(str(p.get("targets", self.target.text())))
-            self.tcp_chk.setChecked(bool(p.get("tcp", True)))
-            self.ports.setText(str(p.get("tcp_ports", self.ports.text())))
-            self.udp_chk.setChecked(bool(p.get("udp", False)))
-            self.udp_ports.setText(str(p.get("udp_ports", self.udp_ports.text())))
-            self.threads.setValue(int(p.get("threads", 100)))
-            self.timeout.setValue(float(p.get("timeout", 1.0)))
-            self.syn_chk.setChecked(bool(p.get("syn", False)))
-            self.discovery.setChecked(bool(p.get("discovery", True)))
+            self._apply_profile(p)
             self.log(f"Profilo caricato da {path}")
         except (OSError, ValueError, json.JSONDecodeError) as e:
             QMessageBox.critical(self, tr("Profilo non valido"), str(e))
@@ -2340,6 +2360,7 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, tr("Scansione troppo grande"),
                                 tr("Riduci il numero di host o di porte."))
             return
+        config.set("last_scan", self._profile())
         self.clear()
         cfg = ScanConfig(hosts, tcp_ports, udp_ports, self.threads.value(), self.timeout.value(),
                          self.discovery.isChecked(), list(self.ruleset.rules),
@@ -2488,17 +2509,33 @@ class MainWindow(QMainWindow):
         from history import HistoryDialog
         HistoryDialog(self, on_load=self.load_scan).exec()
 
+    def _row_banner(self, row: int) -> str:
+        """Banner della porta mostrata nella riga ``row`` della tabella."""
+        try:
+            host = self.table.item(row, 1).text()
+            port_s, proto = self.table.item(row, 2).text().split("/")
+            port = int(port_s)
+        except (AttributeError, ValueError):
+            return ""
+        for p in self.open_ports:
+            if (p["host"] == host and p["port"] == port
+                    and p["protocol"] == proto):
+                return p["banner"]
+        return ""
+
     def show_cve_search(self):
-        """Apre la ricerca CVE su NVD, precompilata col servizio della
-        riga selezionata nella tabella dei problemi."""
+        """Apre la ricerca CVE su NVD, precompilata col servizio/banner
+        della riga selezionata nella tabella dei problemi."""
         from cve import CveDialog
-        kw = ""
+        kw = banner = ""
         sel = self.table.selectionModel().selectedRows()
         if sel:
-            svc = self.table.item(sel[0].row(), 3)
+            row = sel[0].row()
+            svc = self.table.item(row, 3)
             if svc:
                 kw = svc.text()
-        CveDialog(self, keyword=kw).exec()
+            banner = self._row_banner(row)
+        CveDialog(self, keyword=kw, banner=banner).exec()
 
     def compare_export(self):
         """Confronta i risultati attuali con un precedente export JSON."""
