@@ -46,7 +46,10 @@ NetSweeper/
 │
 ├── INST/                   # Installazione e compilazione
 │   ├── compile.py          # Compilazione standalone con Nuitka (+ firma post-build)
-│   ├── sign_build.py       # Firma/verifica del build (Ed25519 e Authenticode)
+│   ├── sign_build.py       # Firma/verifica del build (Ed25519 e Authenticode via env)
+│   ├── sign.py             # Firma Authenticode interattiva (PFX/getpass — vedi sign.md)
+│   ├── sign.md             # Istruzioni per sign.py e compile.py --sign
+│   ├── installer.nsi       # Installer NSIS per-utente (makensis → dist/*-Setup.exe)
 │   ├── clean_pycache.py    # Pulizia delle cartelle __pycache__
 │   ├── pyproject.toml
 │   └── requirements-build.txt  # Dipendenze di build

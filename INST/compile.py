@@ -5,15 +5,21 @@ Uso::
     pip install -r INST/requirements-build.txt
     python INST/compile.py            # eseguibile one-file + firma
     python INST/compile.py --no-onefile   # cartella standalone + firma
+    python INST/compile.py --sign     # build + firma Authenticode (sign.py)
+    python INST/compile.py --sign --sign-args "--thumbprint A1B2..."
     python INST/compile.py --no-sign  # compila senza firmare
 
 Produce ``dist/NetSweeper.exe`` (Windows) o ``dist/NetSweeper.bin``.
 Il flag ``--windows-console-mode=attach`` mantiene l'uso da GUI senza
 console e permette comunque ``--cli`` da terminale.
 
-A build riuscito viene eseguito ``INST/sign_build.py`` (firma Ed25519 e,
-se configurato un certificato, Authenticode). Con ``--no-sign`` il passo
-è saltato.
+A build riuscito, se non passato ``--no-sign``:
+
+1. con ``--sign`` viene eseguito ``INST/sign.py`` (firma Authenticode col
+   certificato — vedi INST/sign.md; su Linux il flag è ignorato);
+2. ``INST/sign_build.py`` appone la firma Ed25519 sui byte FINALI
+   (sidecar ``.sig`` + ``.sha256``); con ``--sign`` la sua fase
+   Authenticode è saltata per non firmare due volte.
 """
 
 import os
@@ -73,7 +79,7 @@ def build(onefile: bool = True) -> int:
         "--file-description=NetSweeper - network and vulnerability scanner",
         f"--copyright={COPYRIGHT}",
         "--include-package=lang",
-        "--include-module=qrcode",
+        "--include-package=qrcode",
         "--include-data-files=regole_esempio.json=regole_esempio.json",
         "--include-data-files=assets/icon.png=assets/icon.png",
         "net_sweeper.py",
@@ -87,17 +93,35 @@ def build(onefile: bool = True) -> int:
     return subprocess.call(cmd)
 
 
-def sign_build() -> int:
-    """Lancia ``INST/sign_build.py`` sul build appena prodotto."""
-    script = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                          "sign_build.py")
-    return subprocess.call([sys.executable, script])
+def _signer(script: str, extra: list) -> int:
+    """Lancia uno script di firma in INST/ sul build appena prodotto."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), script)
+    return subprocess.call([sys.executable, path, *extra])
+
+
+def _sign_args() -> list:
+    """Argomenti per ``sign.py`` passati con ``--sign-args "..."``."""
+    import shlex
+    for i, a in enumerate(sys.argv):
+        if a == "--sign-args" and i + 1 < len(sys.argv):
+            return shlex.split(sys.argv[i + 1])
+        if a.startswith("--sign-args="):
+            return shlex.split(a.split("=", 1)[1])
+    return []
 
 
 if __name__ == "__main__":
+    want_authenticode = "--sign" in sys.argv
     rc = build("--no-onefile" not in sys.argv)
     if rc == 0 and "--no-sign" not in sys.argv:
-        sign_rc = sign_build()
+        if want_authenticode:
+            if os.name == "nt":
+                # Authenticode PRIMA: il sidecar Ed25519 firma i byte finali
+                _signer("sign.py", _sign_args())
+            else:
+                print("--sign ignorato: la firma Authenticode è solo per Windows")
+        sign_rc = _signer("sign_build.py",
+                          ["--no-authenticode"] if want_authenticode else [])
         if sign_rc:
             print(f"firma del build non riuscita o non configurata "
                   f"(exit {sign_rc}); il build resta valido")

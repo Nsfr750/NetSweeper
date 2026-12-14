@@ -182,7 +182,7 @@ def _resolve_exe(opts_exe: str | None) -> Path | None:
     return find_exe()
 
 
-def sign(opts_exe: str | None = None) -> int:
+def sign(opts_exe: str | None = None, authenticode: bool = True) -> int:
     """Firma l'eseguibile con tutti i meccanismi disponibili."""
     exe = _resolve_exe(opts_exe)
     if exe is None:
@@ -190,7 +190,8 @@ def sign(opts_exe: str | None = None) -> int:
               "o indicare il file con --exe).")
         return 2
     print(f"Firma di {exe}")
-    results = [sign_ed25519(exe), sign_authenticode(exe)]
+    results = [sign_ed25519(exe),
+               sign_authenticode(exe) if authenticode else None]
     done = [r for r in results if r is not None]
     if not done:
         print("Nessun meccanismo di firma disponibile.")
@@ -224,12 +225,15 @@ def _main(argv=None) -> int:
                         help="verifica le firme invece di firmare")
     parser.add_argument("--exe", metavar="FILE",
                         help="percorso dell'eseguibile (default: auto in dist/)")
+    parser.add_argument("--no-authenticode", action="store_true",
+                        help="firma solo il sidecar Ed25519 (Authenticode "
+                             "gestita altrove, es. INST/sign.py)")
     opts = parser.parse_args(argv)
     if opts.genkey:
         return genkey()
     if opts.verify:
         return verify(opts.exe)
-    return sign(opts.exe)
+    return sign(opts.exe, authenticode=not opts.no_authenticode)
 
 
 if __name__ == "__main__":

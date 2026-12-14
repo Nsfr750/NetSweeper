@@ -29,6 +29,17 @@ e il progetto aderisce al [Semantic Versioning 2.0.0](https://semver.org/lang/it
   (sidecar `.sig` + `.sha256`) e firma Authenticode opzionale via
   `signtool.exe` (certificato in `NS_SIGN_PFX`/`NS_SIGN_THUMBPRINT`,
   timestamp RFC 3161). `--verify` verifica entrambe le firme.
+- `INST/sign.py` (istruzioni `INST/sign.md`): firma Authenticode
+  interattiva con certificato predefinito `tuxxle.pfx`, password da
+  `SIGN_PASSWORD` o `getpass`, `--thumbprint`/`--auto` per il cert
+  store, `--verify-only`. `compile.py --sign [--sign-args "..."]`
+  firma l'exe con Authenticode PRIMA del sidecar Ed25519; il flag è
+  ignorato fuori Windows.
+- `INST/installer.nsi`: installer NSIS per-utente (`%LOCALAPPDATA%`,
+  nessun admin richiesto — l'app scrive `config.json`/`logs/` accanto
+  all'exe) che impacchetta `dist/NetSweeper.exe` più i sidecar di firma
+  se presenti. `makensis INST/installer.nsi` → `dist/*-Setup.exe`,
+  firmabile a sua volta con `sign.py --exe`.
 - Entry point `main.py` che delega a `net_sweeper.main()`.
 - CLI: flag `--version` e `--syn` (scansione SYN anche in headless).
 - Chiave API NVD opzionale (`nvd_api_key` in `config.json`) per il rate

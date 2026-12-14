@@ -107,13 +107,13 @@ radice del progetto e servire `regole_esempio.json` insieme a
 > Chiunque può produrre firme valide con essa: generare sempre una coppia di
 > chiavi propria con `python ed25519.py genkey` prima di pubblicare regole.
 
-# Firma del build compilato
+## Firma del build compilato
 
 `INST/sign_build.py` firma e verifica l'eseguibile prodotto da
 `INST/compile.py` con due meccanismi indipendenti, entrambi opzionali: il
 build può essere firmato con l'uno, con l'altro o con entrambi.
 
-## Firma Ed25519 del build
+### Firma Ed25519 del build
 
 Stessa tecnologia delle regole, con una coppia di chiavi dedicata:
 
@@ -132,10 +132,24 @@ python INST/sign_build.py --exe percorso.exe # firma un file specifico
 crea accanto all'eseguibile `<exe>.sig` e `<exe>.sha256`, e copia
 `build_pubkey.hex` in `dist/` da allegare al rilascio.
 
-## Firma Authenticode (Windows)
+### Firma Authenticode (Windows)
 
-Richiede `signtool.exe` (Windows SDK, trovato automaticamente in `PATH` o
-in `Windows Kits\10\bin\…\x64`) e un certificato configurato via ambiente:
+Due percorsi, entrambi basati su `signtool.exe` (Windows SDK — su questa
+macchina in `C:\Firma\signtool.EXE`):
+
+**a) `INST/sign.py`** — lo strumento interattivo/manuale (istruzioni:
+`INST/sign.md`). Certificato predefinito `X:\Certificati\tuxxle.pfx`,
+password da `SIGN_PASSWORD` o inserimento via `getpass`:
+
+```bash
+python INST/sign.py                    # firma dist/NetSweeper.exe
+python INST/sign.py --verify-only      # solo verifica
+python INST/compile.py --sign          # build + firma in un passo
+python INST/compile.py --sign --sign-args "--thumbprint A1B2…"
+```
+
+**b) via ambiente** — integrata in `sign_build.py` (non interattiva,
+adatta a CI):
 
 | Variabile | Contenuto |
 | ------ | ------ |
@@ -145,8 +159,10 @@ in `Windows Kits\10\bin\…\x64`) e un certificato configurato via ambiente:
 | `NS_SIGN_TIMESTAMP` | server RFC 3161 (default `http://timestamp.digicert.com`) |
 
 Se nessuna variabile è impostata il passo Authenticode è saltato.
+L'ordine è sempre: **Authenticode prima, sidecar Ed25519 dopo** — il
+`.sig`/`.sha256` copre i byte finali dell'eseguibile già firmato.
 
-## Verifica
+### Verifica
 
 ```bash
 python INST/sign_build.py --verify

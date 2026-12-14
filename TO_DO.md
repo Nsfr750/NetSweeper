@@ -35,6 +35,13 @@ Nessun compito da fare.
       `build_seckey.hex` (`.sig` + `.sha256`) e Authenticode opzionale
       via `signtool` (env `NS_SIGN_*`); invocata da `compile.py`
       (saltabile con `--no-sign`)
+- [x] Firma Authenticode interattiva (`INST/sign.py` + `sign.md`):
+      PFX predefinito `tuxxle.pfx` (password via `SIGN_PASSWORD`/`getpass`),
+      `--thumbprint`/`--auto`, `--verify-only`; integrata in
+      `compile.py --sign [--sign-args "..."]` (prima del sidecar Ed25519)
+- [x] Installer NSIS per-utente (`INST/installer.nsi`): impacchetta il
+      onefile `dist/NetSweeper.exe` + sidecar di firma in
+      `dist/NetSweeper-vX.Y.Z.0-Setup.exe`
 - [x] Verifica della firma del progetto compilato
       (`sign_build.py --verify`): Ed25519 + `signtool verify /pa`
       (presenza per certificati autofirmati)
