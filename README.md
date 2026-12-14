@@ -69,7 +69,7 @@ pip install -r requirements.txt
 ## Uso
 
 ```bash
-python net_sweeper.py
+python main.py
 ```
 
 1. **Bersagli** — accetta più formati, separati da virgola, spazio o punto e virgola:
@@ -86,13 +86,14 @@ python net_sweeper.py
 ### CLI headless
 
 ```bash
-python net_sweeper.py --cli --targets 192.168.1.0/24 --ports top \
+python main.py --cli --targets 192.168.1.0/24 --ports top \
     --out scan.json scan.csv report.html report.xml report.md
 ```
 
 Opzioni principali: `--tcp/--no-tcp`, `--udp-ports`, `--no-discovery`, `--threads`,
-`--timeout`, `--rules file.json`, `--replace-rules`, `--db/--no-db`
-(salvataggio nello storico SQLite, attivo di default).
+`--timeout`, `--syn` (scansione SYN), `--rules file.json`, `--replace-rules`,
+`--db/--no-db` (salvataggio nello storico SQLite, attivo di default),
+`--version`.
 
 I risultati sono organizzati in tre schede: *Host e porte*, *Vulnerabilità* e *Log*.
 

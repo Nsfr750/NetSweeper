@@ -1480,7 +1480,7 @@ def run_headless(opts) -> int:
 
     syn_failed = syn_v6_warned = False
 
-    def tcp_item(h, p):
+    def tcp_item(h, p, timeout, rules_list):
         """Item TCP: SYN scan se richiesto, altrimenti connect scan."""
         nonlocal syn_failed, syn_v6_warned
         if getattr(opts, "syn", False):
@@ -1491,8 +1491,8 @@ def run_headless(opts) -> int:
                           file=sys.stderr)
             else:
                 try:
-                    if syn_scan_port(h, p, opts.timeout):
-                        return tcp_probe_item(h, p, opts.timeout, rules.rules)
+                    if syn_scan_port(h, p, timeout):
+                        return tcp_probe_item(h, p, timeout, rules_list)
                     return None
                 except (OSError, PermissionError):
                     if not syn_failed:
@@ -1500,7 +1500,7 @@ def run_headless(opts) -> int:
                         print("SYN scan non disponibile su questo sistema "
                               "(privilegi/driver richiesti): uso la connect scan",
                               file=sys.stderr)
-        return tcp_scan_item(h, p, opts.timeout, rules.rules)
+        return tcp_scan_item(h, p, timeout, rules_list)
 
     items = ([(h, p, tcp_item) for h in alive for p in tcp_ports]
              + [(h, p, udp_scan_item) for h in alive for p in udp_ports])

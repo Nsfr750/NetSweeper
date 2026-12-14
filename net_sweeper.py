@@ -56,7 +56,9 @@ import config
 import db
 import ed25519
 from engine import *  # noqa: F401,F403  (motore di scansione)
-from engine import _cert_meta, _checksum, _recv, _snmp_sysdescr  # noqa: F401
+from engine import (  # noqa: F401
+    _cert_meta, _checksum, _decode_cert_der, _recv, _snmp_sysdescr,
+)
 from lang.language_manager import set_language, tr
 from logger import get_logger
 from menu import build_menu

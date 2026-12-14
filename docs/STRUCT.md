@@ -4,7 +4,9 @@ Descrizione dell'organizzazione del codice e delle directory del repository.
 
 ```text
 NetSweeper/
-├── net_sweeper.py          # Applicazione principale: GUI PySide6 e motore di scansione
+├── main.py                 # Entry point: delega a net_sweeper.main()
+├── net_sweeper.py          # GUI PySide6 e avvio (riusa il motore di engine.py)
+├── engine.py               # Motore di scansione: bersagli, probe, regole, export, CLI
 ├── config.py               # Preferenze persistenti (config.json): lingua, tema, chiavi
 ├── cve.py                  # Ricerca CVE sull'API pubblica NVD 2.0
 ├── db.py                   # Storico delle scansioni su SQLite (logs/scans.db)
@@ -69,7 +71,9 @@ NetSweeper/
 
 | File | Ruolo |
 | ------ | ------ |
-| `net_sweeper.py` | Entry point. Contiene la GUI (PySide6), il motore di scansione TCP/UDP, il discovery host, le regole di rilevamento, l'esportazione (JSON/CSV/XML/Markdown) e i report HTML/PDF. Usabile anche come libreria (vedi `docs/API.md`). |
+| `main.py` | Entry point minimale: invoca `net_sweeper.main()`. |
+| `net_sweeper.py` | GUI PySide6 (finestra principale, dialog regole, worker `QThread`) e avvio dell'applicazione; riusa il motore di `engine.py`. |
+| `engine.py` | Motore di scansione senza dipendenze Qt: parsing bersagli/porte, discovery host, probe TCP/UDP/SYN, regole di rilevamento, export (JSON/CSV/XML/Markdown), report HTML e modalità CLI headless. Usabile come libreria (vedi `docs/API.md`). |
 | `config.py` | Lettura/scrittura delle preferenze in `config.json` accanto all'app. Tollera errori di I/O usando i default. |
 | `version.py` | Costante `VERSION` secondo Semantic Versioning 2.0.0. |
 

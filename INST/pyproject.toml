@@ -39,8 +39,8 @@ Repository = "https://github.com/Nsfr750/NetSweeper"
 [tool.setuptools]
 license-files = ["LICENSE"]
 py-modules = [
-    "net_sweeper", "version", "logger", "db", "history", "view_log",
-    "menu", "about", "help", "sponsor", "config", "theme", "ed25519",
-    "cve",
+    "net_sweeper", "engine", "main", "version", "logger", "db", "history",
+    "view_log", "menu", "about", "help", "sponsor", "config", "theme",
+    "ed25519", "cve",
 ]
 packages = ["lang"]

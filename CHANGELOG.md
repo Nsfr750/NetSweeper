@@ -29,6 +29,37 @@ e il progetto aderisce al [Semantic Versioning 2.0.0](https://semver.org/lang/it
   (sidecar `.sig` + `.sha256`) e firma Authenticode opzionale via
   `signtool.exe` (certificato in `NS_SIGN_PFX`/`NS_SIGN_THUMBPRINT`,
   timestamp RFC 3161). `--verify` verifica entrambe le firme.
+- Entry point `main.py` che delega a `net_sweeper.main()`.
+- CLI: flag `--version` e `--syn` (scansione SYN anche in headless).
+- Chiave API NVD opzionale (`nvd_api_key` in `config.json`) per il rate
+  limit esteso della ricerca CVE.
+- Rilevamento TLS sulle porte HTTP alternative: se la risposta in chiaro
+  non è HTTP (es. alert TLS binario) si riprova con TLS.
+- Eliminazione multi-selezione in `RulesDialog` e `HistoryDialog`.
+- Ultimo URL di aggiornamento regole ricordato in `config.json`
+  (`rules_url`, usato come prefill del dialog).
+
+### Cambiato
+
+- Motore di scansione separato dalla GUI nel nuovo modulo `engine.py`
+  (probe, regole, export, report HTML, CLI headless — nessuna dipendenza
+  Qt); `net_sweeper.py` mantiene GUI e avvio e ri-esporta il motore.
+- `_cert_meta` non usa più l'API privata `ssl._ssl._test_decode_cert`:
+  decodifica propria del certificato X.509 DER (parser ASN.1 minimo).
+- Stop della scansione più reattivo: `ScanWorker._map` chiude il pool con
+  `shutdown(wait=False, cancel_futures=True)` invece di attendere i probe
+  in volo.
+- `ScanWorker._scan_port` riusa `tcp_scan_item`/`tcp_probe_item`
+  (eliminata la duplicazione probe + analyze).
+- Ordinamento numerico degli host nella tabella dei problemi
+  (chiave `host_key` invece di ordine alfabetico).
+- `db.list_scans` conta porte/problemi con `json_array_length` senza
+  deserializzare i JSON.
+- Banner memcached UDP: l'header binario di 8 byte non compare più nel
+  banner riportato.
+- Igiene repository: `test_out.*` e `logs/scans.db` rimossi dal
+  versionamento; `INST/` ora tracciato (strumenti di build versionati).
+- Rimosso l'import inutilizzato `language` da `net_sweeper.py`.
 
 ### Corretto
 

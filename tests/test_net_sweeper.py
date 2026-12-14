@@ -248,6 +248,12 @@ class TestUdpServiceInfo:
         banner, _ = ns.udp_service_info(9999, b"\x00\x01ABC")
         assert banner  # dump ascii di fallback
 
+    def test_memcached_udp_header(self):
+        # la risposta memcached UDP ha un header binario di 8 byte da saltare
+        data = b"\x00\x01\x00\x00\x00\x01\x00\x00" + b"VERSION 1.6.9\r\n"
+        banner, _ = ns.udp_service_info(11211, data)
+        assert banner == "VERSION 1.6.9"
+
 
 # --------------------------------------------------------------------------
 # Analisi
@@ -694,6 +700,19 @@ class TestHeadless:
         finally:
             srv.close()
 
+    def test_tcp_probe_item_on_listener(self):
+        """tcp_probe_item sonda una porta già aperta senza connect check."""
+        srv = socket.socket()
+        srv.bind(("127.0.0.1", 0))
+        srv.listen(1)
+        port = srv.getsockname()[1]
+        try:
+            res = ns.tcp_probe_item("127.0.0.1", port, 0.5, ns.RuleSet().rules)
+            op, _ = res
+            assert op["port"] == port and op["protocol"] == "tcp"
+        finally:
+            srv.close()
+
 
 # --------------------------------------------------------------------------
 # i18n
@@ -802,3 +821,61 @@ class TestCve:
 def test_npcap_check():
     """npcap_available restituisce un bool senza eccezioni."""
     assert isinstance(ns.npcap_available(), bool)
+
+
+# --------------------------------------------------------------------------
+# Parser DER dei certificati X.509 (sostituisce ssl._ssl._test_decode_cert)
+# --------------------------------------------------------------------------
+class TestDecodeCertDer:
+    def _selfsigned_der(self):
+        cryptography = pytest.importorskip("cryptography")
+        from cryptography import x509
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        from cryptography.x509.oid import NameOID
+        from datetime import datetime, timedelta, timezone
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        name = x509.Name([
+            x509.NameAttribute(NameOID.COMMON_NAME, "test.local"),
+            x509.NameAttribute(NameOID.ORGANIZATION_NAME, "NetSweeper"),
+        ])
+        cert = (x509.CertificateBuilder()
+                .subject_name(name).issuer_name(name)
+                .public_key(key.public_key())
+                .serial_number(1)
+                .not_valid_before(datetime.now(timezone.utc) - timedelta(days=1))
+                .not_valid_after(datetime.now(timezone.utc) + timedelta(days=90))
+                .sign(key, hashes.SHA256()))
+        return cert.public_bytes(serialization.Encoding.DER)
+
+    def test_decode_selfsigned(self):
+        cert = ns._decode_cert_der(self._selfsigned_der())
+        subj = dict(r[0] for r in cert["subject"])
+        iss = dict(r[0] for r in cert["issuer"])
+        assert subj["commonName"] == "test.local"
+        assert iss["organizationName"] == "NetSweeper"
+        assert cert["subject"] == cert["issuer"]  # autofirmato
+        assert 0 < cert["notAfter"].year
+
+    def test_cert_meta(self):
+        class FakeSock:
+            def __init__(self, der):
+                self._der = der
+            def getpeercert(self, binary_form=False):
+                return self._der if binary_form else {}
+        meta = ns._cert_meta(FakeSock(self._selfsigned_der()))
+        assert meta["cert_cn"] == "test.local"
+        assert meta["cert_selfsigned"] is True
+        assert meta["cert_days"] in (89, 90)
+        assert meta["cert_expiry"].endswith(str(cert_year(meta)))
+
+    def test_cert_meta_no_cert(self):
+        class NoCert:
+            def getpeercert(self, binary_form=False):
+                return b""
+        assert ns._cert_meta(NoCert()) == {}
+
+
+def cert_year(meta):
+    """Anno estratto da ``cert_expiry`` (dd/mm/yyyy)."""
+    return int(meta["cert_expiry"].split("/")[2])

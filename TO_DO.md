@@ -6,35 +6,7 @@ Nessun compito in corso.
 
 ## Pianificato
 
-### Miglioramenti
-
-- [ ] Stop scansione più reattivo: `ScanWorker._map` attende la fine dei probe
-      in volo (`ThreadPoolExecutor` esce con `shutdown(wait=True)`); usare
-      `shutdown(wait=False, cancel_futures=True)`
-- [ ] Deduplicare `_scan_port` e `tcp_scan_item` (probe + analyze ripetuti)
-- [ ] Ordinamento numerico degli host nelle tabelle (chiave `host_key`
-      invece di ordinamento alfabetico)
-- [ ] Chiave API NVD opzionale (`nvd_api_key` in `config.json`) per il
-      rate limit esteso della ricerca CVE
-- [ ] Rilevamento TLS anche sulle porte HTTP alternative (riprovare con TLS
-      se la risposta è un alert binario)
-- [ ] `db.list_scans`: conteggio porte/problemi senza deserializzare i JSON
-      (`json_array_length` o colonne dedicate)
-- [ ] Eliminazione multi-selezione in `RulesDialog` e `HistoryDialog`
-      (oggi `_selected_rule`/`_selected_id` prendono una riga sola)
-- [ ] CLI: flag `--version` e `--syn` (scansione SYN anche in headless)
-- [ ] Entry point `main.py` che invoca `net_sweeper.main()`
-- [ ] `_cert_meta` usa `ssl._ssl._test_decode_cert` (API privata fragile):
-      decodifica propria del certificato DER
-- [ ] Ultimo URL di aggiornamento regole ricordato in `config.json`
-      (prefill del dialog)
-- [ ] Banner memcached UDP: togliere l'header binario di 8 byte dal banner
-- [ ] Pulizia repository: rimuovere `test_out.json/.md/.xml` e
-      `logs/scans.db` dal versionamento; decidere se `INST/` deve restare
-      in `.gitignore` (oggi `pyproject.toml`/`compile.py` non sono tracciati)
-- [ ] Refactoring: `net_sweeper.py` ~2900 righe — valutare la separazione
-      del motore di scansione (probe/analyze/export) dalla GUI
-- [ ] Rimuovere l'import inutilizzato `language` in `net_sweeper.py`
+Nessun compito pianificato.
 
 ## Da fare
 
@@ -42,6 +14,23 @@ Nessun compito da fare.
 
 ## Fatto
 
+- [x] Stop scansione più reattivo (`shutdown(wait=False, cancel_futures=True)`)
+- [x] Deduplicati `_scan_port`/`tcp_scan_item` via `tcp_probe_item`
+- [x] Ordinamento numerico degli host nelle tabelle (`host_key`)
+- [x] Chiave API NVD opzionale (`nvd_api_key` in `config.json`)
+- [x] Rilevamento TLS sulle porte HTTP alternative (retry su risposta non HTTP)
+- [x] `db.list_scans` con `json_array_length` (senza deserializzare i JSON)
+- [x] Eliminazione multi-selezione in `RulesDialog` e `HistoryDialog`
+- [x] CLI: flag `--version` e `--syn` (scansione SYN anche in headless)
+- [x] Entry point `main.py` che invoca `net_sweeper.main()`
+- [x] `_cert_meta` senza API privata: parser DER ASN.1 interno (`_decode_cert_der`)
+- [x] Ultimo URL di aggiornamento regole in `config.json` (`rules_url`, prefill)
+- [x] Banner memcached UDP: saltato l'header binario di 8 byte
+- [x] Pulizia repository: `test_out.*` e `logs/scans.db` fuori dal versionamento;
+      `INST/` tolto da `.gitignore` (strumenti di build versionati)
+- [x] Refactoring: motore separato in `engine.py`; `net_sweeper.py` solo GUI
+      (~1290 righe) e ri-esporta il motore
+- [x] Rimosso l'import inutilizzato `language` in `net_sweeper.py`
 - [x] Firma del progetto compilato (`INST/sign_build.py`): Ed25519 con
       `build_seckey.hex` (`.sig` + `.sha256`) e Authenticode opzionale
       via `signtool` (env `NS_SIGN_*`); invocata da `compile.py`

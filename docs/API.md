@@ -1,14 +1,16 @@
 # API di NetSweeper
 
-Documentazione dell'API del modulo `net_sweeper.py` per uso programmatico.
+Documentazione dell'API del motore `engine.py` per uso programmatico.
 Il modulo può essere importato per riutilizzare il motore di scansione, le regole
-di rilevamento e la generazione dei report senza avviare la GUI.
+di rilevamento e la generazione dei report senza avviare la GUI. Le stesse
+funzioni restano accessibili anche come attributi di `net_sweeper`.
 
 ```python
-import net_sweeper as ns
+import engine as ns          # solo motore, senza PySide6
+# oppure: import net_sweeper as ns   # ri-esporta il motore + GUI
 ```
 
-> **Nota:** l'import del modulo richiede PySide6 installato, anche se non si usa la GUI.
+> **Nota:** `import net_sweeper` richiede PySide6; `import engine` no.
 > Usare le API solo su reti e sistemi autorizzati.
 
 ---
@@ -310,6 +312,15 @@ tcp_scan_item(host, port, timeout, rules) -> tuple[dict, list] | None
 
 Connect scan TCP: se la porta accetta esegue `probe_service` + `analyze`.
 
+### `tcp_probe_item()`
+
+```python
+tcp_probe_item(host, port, timeout, rules) -> tuple[dict, list]
+```
+
+Come `tcp_scan_item` ma senza il connect check iniziale: usata quando
+l'apertura della porta è già confermata (es. da `syn_scan_port`).
+
 ### `udp_scan_item()`
 
 ```python
@@ -471,10 +482,12 @@ connect scan standard.
 ## CLI headless
 
 ```bash
-python net_sweeper.py --cli --targets <spec> --ports <spec> [--udp-ports <spec>]
-    [--threads N] [--timeout S] [--no-discovery] [--rules file.json]
+python main.py --cli --targets <spec> --ports <spec> [--udp-ports <spec>]
+    [--threads N] [--timeout S] [--no-discovery] [--syn] [--rules file.json]
     [--replace-rules] [--no-db] --out file.json [file.csv file.xml file.md file.html]
 ```
+
+`--version` stampa la versione ed esce; `--syn` abilita la scansione TCP SYN.
 
 ### `run_headless()`
 
@@ -484,7 +497,7 @@ run_headless(opts: argparse.Namespace) -> int
 
 Esegue discovery + scansioni TCP/UDP senza GUI usando le stesse funzioni di
 `ScanWorker`. Opzioni principali di `opts`: `targets`, `ports`, `udp_ports`,
-`threads`, `timeout`, `discovery`, `rules`, `replace_rules`, `out` (lista di
+`threads`, `timeout`, `discovery`, `syn`, `rules`, `replace_rules`, `out` (lista di
 file per `write_output`), `db` (salvataggio nello storico SQLite).
 Restituisce il codice di uscita (0 ok, 1 errore di input, 130 Ctrl+C).
 
