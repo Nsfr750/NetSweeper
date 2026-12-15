@@ -39,6 +39,9 @@ Nessun compito da fare.
       PFX predefinito `tuxxle.pfx` (password via `SIGN_PASSWORD`/`getpass`),
       `--thumbprint`/`--auto`, `--verify-only`; integrata in
       `compile.py --sign [--sign-args "..."]` (prima del sidecar Ed25519)
+- [x] Lingua inglese completa: tradotte tutte le 215 stringhe `tr()`
+      (GUI, log scansione, dialoghi, confronto, filtri file, `--help`);
+      guida bilingue (`help.HELP_HTML` IT/EN)
 - [x] Installer NSIS per-utente (`INST/installer.nsi`): impacchetta il
       onefile `dist/NetSweeper.exe` + sidecar di firma in
       `dist/NetSweeper-vX.Y.Z.0-Setup.exe`

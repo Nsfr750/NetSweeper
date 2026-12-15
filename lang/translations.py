@@ -201,5 +201,128 @@ TRANSLATIONS = {
         "Nessun risultato per il CPE": "No results for CPE",
         "ripiego su parola chiave": "falling back to keyword search",
         "Ricerca per parola chiave": "Keyword search",
+        # report / log / stato
+        "Report NetSweeper": "NetSweeper report",
+        "Errore fatale: {e}": "Fatal error: {e}",
+        "Discovery su {n} host...": "Discovery on {n} hosts...",
+        "Host attivi: {n}": "Live hosts: {n}",
+        "Host attivi: {a}/{n}": "Live hosts: {a}/{n}",
+        "Scansione: {t} combinazioni TCP, {u} UDP...":
+            "Scan: {t} TCP combinations, {u} UDP...",
+        "Servizi trovati: {t} TCP, {u} UDP "
+        "(UDP: solo porte con risposta confermata)":
+            "Services found: {t} TCP, {u} UDP "
+            "(UDP: only ports with confirmed response)",
+        "Servizi aperti: {op} — problemi: {f}":
+            "Open services: {op} — issues: {f}",
+        "Scritto {out}": "Wrote {out}",
+        "Impossibile scrivere {out}: {e}": "Cannot write {out}: {e}",
+        "Scansione salvata nello storico (id={sid})":
+            "Scan saved to history (id={sid})",
+        "Scansione {t} caricata dallo storico": "Scan {t} loaded from history",
+        "Avvio: {h} host, {t} porte TCP, {u} porte UDP, "
+        "{th} thread, {r} regole.":
+            "Start: {h} hosts, {t} TCP ports, {u} UDP ports, "
+            "{th} threads, {r} rules.",
+        "Avvio scansione programmata.": "Starting scheduled scan.",
+        "SYN scan non supportata su IPv6: uso la connect scan":
+            "SYN scan not supported on IPv6: falling back to connect scan",
+        "SYN scan non disponibile su questo sistema "
+        "(privilegi/driver richiesti): uso la connect scan":
+            "SYN scan not available on this system "
+            "(privileges/driver required): falling back to connect scan",
+        "Nessun host attivo.": "No live host.",
+        "critici": "critical",
+        "alti": "high",
+        "medi": "medium",
+        "bassi": "low",
+        "info": "info",
+        "Log": "Log",
+        # placeholder / tooltip / filtri file
+        "IP, CIDR, range (192.168.1.1-50), hostname; separati da virgola":
+            "IP, CIDR, range (192.168.1.1-50), hostname; comma-separated",
+        "'top' oppure es. 1-1024,3306,8080": "'top' or e.g. 1-1024,3306,8080",
+        "Vengono riportate solo le porte UDP che rispondono al probe.\n"
+        "Per porte non standard il probe generico raramente ottiene risposta.":
+            "Only UDP ports that answer the probe are reported.\n"
+            "For non-standard ports the generic probe rarely gets a response.",
+        r"Regex applicata al banner, es. nginx/1\.1[0-5]\.":
+            r"Regex applied to the banner, e.g. nginx/1\.1[0-5]\.",
+        "Formato": "Format",
+        "Usa «Esporta regole…» per ottenere un modello completo da modificare.":
+            "Use «Export rules…» to get a complete template to edit.",
+        "Tutti i file (*)": "All files (*)",
+        "Regole importate:": "Imported rules:",
+        "Duplicate ignorate:": "Duplicates ignored:",
+        "Regole scartate perché non valide:": "Rules discarded as invalid:",
+        "vedi dettagli": "see details",
+        "Rimosse {n} regole personalizzate.": "Removed {n} custom rules.",
+        "Errori": "Errors",
+        "Profilo salvato in {p}": "Profile saved to {p}",
+        "Profilo caricato da {p}": "Profile loaded from {p}",
+        "Dati esportati in {p}": "Data exported to {p}",
+        "Report HTML": "HTML report",
+        "Report PDF": "PDF report",
+        "Report salvato in {p}": "Report saved to {p}",
+        "Report salvato in:": "Report saved to:",
+        "Porte aperte nuove": "New open ports",
+        "Porte aperte non più presenti": "Open ports no longer present",
+        "Problemi nuovi": "New issues",
+        "Problemi risolti/assenti": "Issues resolved/absent",
+        "Regole aggiornate da {url}: +{a} (dup {s}, errori {e})":
+            "Rules updated from {url}: +{a} (dup {s}, errors {e})",
+        "Regole da {f}: +{a} (dup {s}, errori {e})":
+            "Rules from {f}: +{a} (dup {s}, errors {e})",
+        "Regole non importate da {f}: {e}": "Rules not imported from {f}: {e}",
+        # storico
+        "Eliminare la scansione #{sid}?": "Delete scan #{sid}?",
+        # dialog informazioni / sponsor / log
+        "Versione": "Version",
+        "Scanner di rete e rilevatore di esposizioni rischiose.":
+            "Network scanner and risky-exposure detector.",
+        "Sviluppato da": "Developed by",
+        "Licenza": "License",
+        "Usare solo su reti e sistemi per cui si ha "
+        "un'autorizzazione esplicita.":
+            "Use only on networks and systems you are explicitly "
+            "authorized for.",
+        "NetSweeper è software libero. Se lo trovi utile, "
+        "puoi sostenere lo sviluppo con una donazione:":
+            "NetSweeper is free software. If you find it useful, "
+            "you can support development with a donation:",
+        "Inquadra il QR per aprire la pagina di donazione.":
+            "Scan the QR code to open the donation page.",
+        "Inquadra il QR con un wallet compatibile URI monero:.":
+            "Scan the QR code with a wallet supporting monero: URIs.",
+        "(log vuoto)": "(empty log)",
+        "Nessun file di log trovato in:": "No log file found in:",
+        # CLI
+        "NetSweeper — scanner di rete e vulnerabilità. "
+        "Usare solo su sistemi autorizzati. Senza argomenti avvia la GUI.":
+            "NetSweeper — network and vulnerability scanner. "
+            "Use only on authorized systems. With no arguments starts the GUI.",
+        "modalità headless senza interfaccia grafica":
+            "headless mode without graphical interface",
+        "BERSAGLI": "TARGETS",
+        "IP, CIDR, range o hostname (separati da virgola)":
+            "IP, CIDR, range or hostname (comma-separated)",
+        "PORTE": "PORTS",
+        "porte TCP: 'top' oppure es. 1-1024,3306 (default: top)":
+            "TCP ports: 'top' or e.g. 1-1024,3306 (default: top)",
+        "porte UDP: 'top' oppure elenco (default: nessuna)":
+            "UDP ports: 'top' or a list (default: none)",
+        "disattiva la scansione TCP": "disable the TCP scan",
+        "scansiona tutti i bersagli senza discovery":
+            "scan all targets without discovery",
+        "file JSON di regole extra (ripetibile)":
+            "extra rules JSON file (repeatable)",
+        "sostituisci tutte le regole con quelle importate":
+            "replace all rules with the imported ones",
+        "file di output .json/.csv/.html/.xml/.md (ripetibile)":
+            "output file .json/.csv/.html/.xml/.md (repeatable)",
+        "scansione TCP SYN (raw socket, richiede privilegi)":
+            "TCP SYN scan (raw socket, requires privileges)",
+        "salva la scansione nello storico SQLite":
+            "save the scan to the SQLite history",
     },
 }

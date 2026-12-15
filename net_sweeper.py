@@ -70,7 +70,7 @@ def write_pdf(html_text: str, path: str):
     writer = QPdfWriter(path)
     writer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
     writer.setPageMargins(QMarginsF(15, 15, 15, 15), QPageLayout.Unit.Millimeter)
-    writer.setTitle("Report NetSweeper")
+    writer.setTitle(tr("Report NetSweeper"))
     print_fn = getattr(doc, "print_", None) or getattr(doc, "print")
     print_fn(writer)
 
@@ -135,15 +135,15 @@ class ScanWorker(QThread):
             if ":" in host:
                 if not self._syn_v6_warned:
                     self._syn_v6_warned = True
-                    self.log.emit("SYN scan non supportata su IPv6: uso la connect scan")
+                    self.log.emit(tr("SYN scan non supportata su IPv6: uso la connect scan"))
             else:
                 try:
                     open_ = syn_scan_port(host, port, self.cfg.timeout)
                 except (OSError, PermissionError):
                     if not self._syn_failed:
                         self._syn_failed = True
-                        self.log.emit("SYN scan non disponibile su questo sistema "
-                                      "(privilegi/driver richiesti): uso la connect scan")
+                        self.log.emit(tr("SYN scan non disponibile su questo sistema "
+                                         "(privilegi/driver richiesti): uso la connect scan"))
         if open_ is False:
             return False
         # SYN confermato: porta aperta senza rifare il connect check
@@ -174,30 +174,34 @@ class ScanWorker(QThread):
         try:
             self._run()
         except Exception as e:  # noqa: BLE001
-            self.log.emit(f"Errore fatale: {e}")
+            self.log.emit(tr("Errore fatale: {e}").format(e=e))
         finally:
             self.finished_scan.emit(self._stop.is_set())
 
     def _run(self):
         hosts = self.cfg.hosts
         if self.cfg.discovery:
-            self.log.emit(f"Discovery su {len(hosts)} host...")
+            self.log.emit(tr("Discovery su {n} host...").format(n=len(hosts)))
             alive = [h for h in self._map(self._check_host, hosts, "Discovery") if h]
-            self.log.emit(f"Host attivi: {len(alive)}")
+            self.log.emit(tr("Host attivi: {n}").format(n=len(alive)))
         else:
             alive = list(hosts)
         if self._stop.is_set() or not alive:
             return
         tcp_items = [(h, p) for h in alive for p in self.cfg.ports]
         udp_items = [(h, p) for h in alive for p in self.cfg.udp_ports]
-        self.log.emit(f"Scansione: {len(tcp_items)} combinazioni TCP, {len(udp_items)} UDP...")
+        self.log.emit(tr("Scansione: {t} combinazioni TCP, {u} UDP...")
+                      .format(t=len(tcp_items), u=len(udp_items)))
         n_tcp = n_udp = 0
         if tcp_items:
-            n_tcp = sum(1 for r in self._map(self._scan_port, tcp_items, "Scansione TCP") if r)
+            n_tcp = sum(1 for r in self._map(self._scan_port, tcp_items,
+                                             tr("Scansione TCP")) if r)
         if udp_items and not self._stop.is_set():
-            n_udp = sum(1 for r in self._map(self._scan_udp_port, udp_items, "Scansione UDP") if r)
-        self.log.emit(f"Servizi trovati: {n_tcp} TCP, {n_udp} UDP "
-                      "(UDP: solo porte con risposta confermata)")
+            n_udp = sum(1 for r in self._map(self._scan_udp_port, udp_items,
+                                             tr("Scansione UDP")) if r)
+        self.log.emit(tr("Servizi trovati: {t} TCP, {u} UDP "
+                         "(UDP: solo porte con risposta confermata)")
+                      .format(t=n_tcp, u=n_udp))
 
 
 # --------------------------------------------------------------------------
@@ -234,7 +238,8 @@ class RuleEditDialog(QDialog):
         self.port = QSpinBox()
         self.port.setRange(1, 65535)
         self.pattern = QLineEdit()
-        self.pattern.setPlaceholderText(r"Regex applicata al banner, es. nginx/1\.1[0-5]\.")
+        self.pattern.setPlaceholderText(
+            tr(r"Regex applicata al banner, es. nginx/1\.1[0-5]\."))
         self.sev = QComboBox()
         self.sev.addItems(list(SEV_RANK))
         self.sev.setCurrentText("MEDIA")
@@ -357,11 +362,12 @@ class RulesDialog(QDialog):
         lay.addLayout(row)
 
         help_lbl = QLabel(
-            "<small>Formato: <code>{\"port_rules\": [{\"protocol\":\"tcp\",\"port\":8080,"
+            "<small>" + tr("Formato") + ": <code>{\"port_rules\": [{\"protocol\":\"tcp\",\"port\":8080,"
             "\"severity\":\"MEDIA\",\"title\":\"…\",\"description\":\"…\",\"remediation\":\"…\"}], "
             "\"version_rules\": [{\"pattern\":\"nginx/1\\\\.1[0-5]\\\\.\",\"severity\":\"ALTA\","
-            "\"title\":\"…\"}]}</code>. Usa «Esporta regole…» per ottenere un modello completo da modificare."
-            "</small>")
+            "\"title\":\"…\"}]}</code>. "
+            + tr("Usa «Esporta regole…» per ottenere un modello completo da modificare.")
+            + "</small>")
         help_lbl.setWordWrap(True)
         help_lbl.setTextFormat(Qt.RichText)
         lay.addWidget(help_lbl)
@@ -464,7 +470,9 @@ class RulesDialog(QDialog):
             self.refresh()
 
     def do_import(self):
-        path, _ = QFileDialog.getOpenFileName(self, tr("Importa regole"), "", "JSON (*.json);;Tutti i file (*)")
+        path, _ = QFileDialog.getOpenFileName(
+            self, tr("Importa regole"), "",
+            f"JSON (*.json);;{tr('Tutti i file (*)')}")
         if not path:
             return
         try:
@@ -476,11 +484,12 @@ class RulesDialog(QDialog):
         msg = QMessageBox(self)
         msg.setWindowTitle(tr("Importazione regole"))
         msg.setIcon(QMessageBox.Warning if errors else QMessageBox.Information)
-        text = f"Regole importate: {added}."
+        text = tr("Regole importate:") + f" {added}."
         if skipped:
-            text += f"\nDuplicate ignorate: {skipped}."
+            text += f"\n{tr('Duplicate ignorate:')} {skipped}."
         if errors:
-            text += f"\nRegole scartate perché non valide: {len(errors)} (vedi dettagli)."
+            text += (f"\n{tr('Regole scartate perché non valide:')} "
+                     f"{len(errors)} ({tr('vedi dettagli')}).")
             msg.setDetailedText("\n".join(errors))
         msg.setText(text)
         msg.exec()
@@ -497,7 +506,8 @@ class RulesDialog(QDialog):
     def do_remove_custom(self):
         n = self.ruleset.remove_custom()
         self.refresh()
-        QMessageBox.information(self, tr("Regole"), f"Rimosse {n} regole {tr('personalizzate')}.")
+        QMessageBox.information(self, tr("Regole"),
+                                tr("Rimosse {n} regole personalizzate.").format(n=n))
 
     def do_reset(self):
         if QMessageBox.question(self, tr("Ripristina"), tr("Ripristinare le sole regole predefinite? "
@@ -531,12 +541,13 @@ class MainWindow(QMainWindow):
         self.box = QGroupBox(tr("Configurazione"))
         form = QFormLayout(self.box)
         self.target = QLineEdit("192.168.1.0/24")
-        self.target.setPlaceholderText("IP, CIDR, range (192.168.1.1-50), hostname; separati da virgola")
+        self.target.setPlaceholderText(
+            tr("IP, CIDR, range (192.168.1.1-50), hostname; separati da virgola"))
 
         self.tcp_chk = QCheckBox(tr("Scansione TCP"))
         self.tcp_chk.setChecked(True)
         self.ports = QLineEdit("top")
-        self.ports.setPlaceholderText("'top' oppure es. 1-1024,3306,8080")
+        self.ports.setPlaceholderText(tr("'top' oppure es. 1-1024,3306,8080"))
         tcp_row = QHBoxLayout()
         tcp_row.addWidget(self.tcp_chk)
         tcp_row.addWidget(self.ports, 1)
@@ -544,8 +555,9 @@ class MainWindow(QMainWindow):
         self.udp_chk = QCheckBox(tr("Scansione UDP"))
         self.udp_ports = QLineEdit("top")
         self.udp_ports.setPlaceholderText("'top' = " + ",".join(map(str, UDP_PORTS)))
-        self.udp_ports.setToolTip("Vengono riportate solo le porte UDP che rispondono al probe.\n"
-                                  "Per porte non standard il probe generico raramente ottiene risposta.")
+        self.udp_ports.setToolTip(
+            tr("Vengono riportate solo le porte UDP che rispondono al probe.\n"
+               "Per porte non standard il probe generico raramente ottiene risposta."))
         udp_row = QHBoxLayout()
         udp_row.addWidget(self.udp_chk)
         udp_row.addWidget(self.udp_ports, 1)
@@ -635,7 +647,7 @@ class MainWindow(QMainWindow):
 
         self.logbox = QPlainTextEdit()
         self.logbox.setReadOnly(True)
-        self.tabs.addTab(self.logbox, "Log")
+        self.tabs.addTab(self.logbox, tr("Log"))
         lay.addWidget(self.tabs, 1)
 
         # barra inferiore con tasto Chiudi in basso a destra
@@ -677,9 +689,9 @@ class MainWindow(QMainWindow):
         n_udp = len(self.open_ports) - n_tcp
         self.status.setText(
             f"Host: {len(self.host_items)}  |  {tr('Porte aperte')}: {n_tcp} TCP, {n_udp} UDP  |  "
-            f"{tr('Problemi')}: {len(self.findings)} (critici {counts['CRITICA']}, "
-            f"alti {counts['ALTA']}, medi {counts['MEDIA']}, "
-            f"bassi {counts['BASSA']}, info {counts['INFO']})")
+            f"{tr('Problemi')}: {len(self.findings)} ({tr('critici')} {counts['CRITICA']}, "
+            f"{tr('alti')} {counts['ALTA']}, {tr('medi')} {counts['MEDIA']}, "
+            f"{tr('bassi')} {counts['BASSA']}, {tr('info')} {counts['INFO']})")
 
     def clear(self):
         if self.worker and self.worker.isRunning():
@@ -745,6 +757,7 @@ class MainWindow(QMainWindow):
         self.table.setHorizontalHeaderLabels([tr(c) for c in self.COLS])
         self.tabs.setTabText(0, tr("Host e porte"))
         self.tabs.setTabText(1, tr("Vulnerabilità"))
+        self.tabs.setTabText(2, tr("Log"))
         self.update_rules_label()
 
     # -- profili di scansione -------------------------------------------------
@@ -792,14 +805,15 @@ class MainWindow(QMainWindow):
         try:
             with open(path, "w", encoding="utf-8") as fh:
                 json.dump(self._profile(), fh, indent=2, ensure_ascii=False)
-            self.log(f"Profilo salvato in {path}")
+            self.log(tr("Profilo salvato in {p}").format(p=path))
         except OSError as e:
             QMessageBox.critical(self, tr("Errore"), str(e))
 
     def load_profile(self):
         """Carica una configurazione da un file JSON e la applica ai campi."""
-        path, _ = QFileDialog.getOpenFileName(self, tr("Carica profilo…"), "",
-                                              "JSON (*.json);;Tutti i file (*)")
+        path, _ = QFileDialog.getOpenFileName(
+            self, tr("Carica profilo…"), "",
+            f"JSON (*.json);;{tr('Tutti i file (*)')}")
         if not path:
             return
         try:
@@ -808,7 +822,7 @@ class MainWindow(QMainWindow):
             if not isinstance(p, dict):
                 raise ValueError("formato non valido")
             self._apply_profile(p)
-            self.log(f"Profilo caricato da {path}")
+            self.log(tr("Profilo caricato da {p}").format(p=path))
         except (OSError, ValueError, json.JSONDecodeError) as e:
             QMessageBox.critical(self, tr("Profilo non valido"), str(e))
 
@@ -855,8 +869,10 @@ class MainWindow(QMainWindow):
         w.finished_scan.connect(self.on_finished)
         self.btn_start.setEnabled(False)
         self.btn_stop.setEnabled(True)
-        self.log(f"Avvio: {len(hosts)} host, {len(tcp_ports)} porte TCP, {len(udp_ports)} porte UDP, "
-                 f"{cfg.threads} thread, {len(cfg.rules)} regole.")
+        self.log(tr("Avvio: {h} host, {t} porte TCP, {u} porte UDP, "
+                    "{th} thread, {r} regole.")
+                 .format(h=len(hosts), t=len(tcp_ports), u=len(udp_ports),
+                         th=cfg.threads, r=len(cfg.rules)))
         w.start()
 
     def stop_scan(self):
@@ -888,7 +904,7 @@ class MainWindow(QMainWindow):
         self._repeat_timer = None
         if self.worker and self.worker.isRunning():
             return
-        self.log("Avvio scansione programmata.")
+        self.log(tr("Avvio scansione programmata."))
         self.start_scan()
 
     def on_progress(self, done, total, label):
@@ -951,7 +967,7 @@ class MainWindow(QMainWindow):
         self.log(tr("Scansione interrotta.") if stopped else tr("Scansione completata."))
         try:
             sid = db.save_scan(self.scan_meta, self.open_ports, self.findings)
-            self.log(f"Scansione salvata nello storico (id={sid})")
+            self.log(tr("Scansione salvata nello storico (id={sid})").format(sid=sid))
         except Exception as e:  # noqa: BLE001
             self._logger.warning("salvataggio storico fallito: %s", e)
         self.btn_start.setEnabled(True)
@@ -979,7 +995,8 @@ class MainWindow(QMainWindow):
             self.on_finding(f)
         for item in self.host_items.values():
             item.setExpanded(True)
-        self.log(f"Scansione #{scan['meta'].get('targets', '')} caricata dallo storico")
+        self.log(tr("Scansione {t} caricata dallo storico")
+                 .format(t="#" + scan['meta'].get('targets', '')))
         self.update_status()
 
     def show_history(self):
@@ -1019,8 +1036,9 @@ class MainWindow(QMainWindow):
         """Confronta i risultati attuali con un precedente export JSON."""
         if not self._has_results():
             return
-        path, _ = QFileDialog.getOpenFileName(self, tr("Confronta con export JSON…"), "",
-                                              "JSON (*.json);;Tutti i file (*)")
+        path, _ = QFileDialog.getOpenFileName(
+            self, tr("Confronta con export JSON…"), "",
+            f"JSON (*.json);;{tr('Tutti i file (*)')}")
         if not path:
             return
         try:
@@ -1032,13 +1050,13 @@ class MainWindow(QMainWindow):
         d = diff_scans(old, self.open_ports, self.findings)
         lines = []
         for key, label, fmt in (
-                ("ports_added", "Porte aperte nuove",
+                ("ports_added", tr("Porte aperte nuove"),
                  lambda p: f"  + {p['host']}:{p['port']}/{p['protocol']} ({p['service']})"),
-                ("ports_removed", "Porte aperte non più presenti",
+                ("ports_removed", tr("Porte aperte non più presenti"),
                  lambda p: f"  - {p['host']}:{p['port']}/{p['protocol']} ({p['service']})"),
-                ("findings_added", "Problemi nuovi",
+                ("findings_added", tr("Problemi nuovi"),
                  lambda f: f"  + [{f['severity']}] {f['host']}:{f['port']} {f['title']}"),
-                ("findings_removed", "Problemi risolti/assenti",
+                ("findings_removed", tr("Problemi risolti/assenti"),
                  lambda f: f"  - [{f['severity']}] {f['host']}:{f['port']} {f['title']}")):
             lines.append(f"{label}: {len(d[key])}")
             lines += [fmt(x) for x in d[key]]
@@ -1116,12 +1134,13 @@ class MainWindow(QMainWindow):
             except OSError:
                 pass
         self.update_rules_label()
-        self.log(f"Regole aggiornate da {url}: +{added} (dup {skipped}, errori {len(errors)})")
+        self.log(tr("Regole aggiornate da {url}: +{a} (dup {s}, errori {e})")
+                 .format(url=url, a=added, s=skipped, e=len(errors)))
         QMessageBox.information(self, tr("Aggiornamento regole online"),
-                                f"Regole importate: {added}."
+                                tr("Regole importate:") + f" {added}."
                                 + (f"\n{tr('Firma Ed25519 verificata')}." if sig_ok else "")
                                 + (f"\n{tr('Checksum verificato')}." if expected else "")
-                                + (f"\nErrori: {len(errors)}" if errors else ""))
+                                + (f"\n{tr('Errori')}: {len(errors)}" if errors else ""))
 
     def _rules_pubkey(self) -> bytes | None:
         """Chiave pubblica Ed25519 configurata (config ``rules_pubkey`` o
@@ -1199,7 +1218,7 @@ class MainWindow(QMainWindow):
             meta["ended"] = datetime.now()
         try:
             write_output(path, meta, self.open_ports, self.findings)
-            self.log(f"Dati esportati in {path}")
+            self.log(tr("Dati esportati in {p}").format(p=path))
         except OSError as e:
             QMessageBox.critical(self, tr("Errore"), str(e))
 
@@ -1209,7 +1228,7 @@ class MainWindow(QMainWindow):
             return
         path, flt = QFileDialog.getSaveFileName(
             self, tr("Salva report"), "report_scansione.html",
-            "Report HTML (*.html);;Report PDF (*.pdf)")
+            f"{tr('Report HTML')} (*.html);;{tr('Report PDF')} (*.pdf)")
         if not path:
             return
         if not path.lower().endswith((".html", ".htm", ".pdf")):
@@ -1228,9 +1247,9 @@ class MainWindow(QMainWindow):
         except Exception as e:  # noqa: BLE001
             QMessageBox.critical(self, tr("Errore nella creazione del report"), str(e))
             return
-        self.log(f"Report salvato in {path}")
+        self.log(tr("Report salvato in {p}").format(p=path))
         if QMessageBox.question(self, tr("Report salvato"),
-                                f"Report salvato in:\n{path}\n\n{tr('Aprirlo ora?')}") \
+                                tr("Report salvato in:") + f"\n{path}\n\n{tr('Aprirlo ora?')}") \
                 == QMessageBox.Yes:
             QDesktopServices.openUrl(QUrl.fromLocalFile(path))
 
@@ -1243,36 +1262,38 @@ class MainWindow(QMainWindow):
 
 
 def main():
+    set_language(str(config.get("language", "it")))
     parser = argparse.ArgumentParser(
         prog="net_sweeper",
-        description="NetSweeper — scanner di rete e vulnerabilità. "
-                    "Usare solo su sistemi autorizzati. Senza argomenti avvia la GUI.")
+        description=tr("NetSweeper — scanner di rete e vulnerabilità. "
+                       "Usare solo su sistemi autorizzati. Senza argomenti avvia la GUI."))
     parser.add_argument("--version", action="version",
                         version=f"%(prog)s {VERSION}")
     parser.add_argument("--cli", action="store_true",
-                        help="modalità headless senza interfaccia grafica")
-    parser.add_argument("--targets", metavar="BERSAGLI",
-                        help="IP, CIDR, range o hostname (separati da virgola)")
-    parser.add_argument("--ports", default="top", metavar="PORTE",
-                        help="porte TCP: 'top' oppure es. 1-1024,3306 (default: top)")
-    parser.add_argument("--udp", dest="udp_ports", default="", metavar="PORTE",
-                        help="porte UDP: 'top' oppure elenco (default: nessuna)")
+                        help=tr("modalità headless senza interfaccia grafica"))
+    parser.add_argument("--targets", metavar=tr("BERSAGLI"),
+                        help=tr("IP, CIDR, range o hostname (separati da virgola)"))
+    parser.add_argument("--ports", default="top", metavar=tr("PORTE"),
+                        help=tr("porte TCP: 'top' oppure es. 1-1024,3306 (default: top)"))
+    parser.add_argument("--udp", dest="udp_ports", default="", metavar=tr("PORTE"),
+                        help=tr("porte UDP: 'top' oppure elenco (default: nessuna)"))
     parser.add_argument("--no-tcp", dest="tcp", action="store_false", default=True,
-                        help="disattiva la scansione TCP")
+                        help=tr("disattiva la scansione TCP"))
     parser.add_argument("--threads", type=int, default=100, metavar="N")
     parser.add_argument("--timeout", type=float, default=1.0, metavar="SEC")
     parser.add_argument("--no-discovery", dest="discovery", action="store_false",
-                        default=True, help="scansiona tutti i bersagli senza discovery")
+                        default=True,
+                        help=tr("scansiona tutti i bersagli senza discovery"))
     parser.add_argument("--rules", action="append", metavar="FILE",
-                        help="file JSON di regole extra (ripetibile)")
+                        help=tr("file JSON di regole extra (ripetibile)"))
     parser.add_argument("--replace-rules", action="store_true",
-                        help="sostituisci tutte le regole con quelle importate")
+                        help=tr("sostituisci tutte le regole con quelle importate"))
     parser.add_argument("--out", action="append", metavar="FILE",
-                        help="file di output .json/.csv/.html/.xml/.md (ripetibile)")
+                        help=tr("file di output .json/.csv/.html/.xml/.md (ripetibile)"))
     parser.add_argument("--syn", action="store_true",
-                        help="scansione TCP SYN (raw socket, richiede privilegi)")
+                        help=tr("scansione TCP SYN (raw socket, richiede privilegi)"))
     parser.add_argument("--db", action="store_true",
-                        help="salva la scansione nello storico SQLite")
+                        help=tr("salva la scansione nello storico SQLite"))
     opts = parser.parse_args()
     if opts.cli or opts.targets:
         if not opts.targets:
@@ -1281,7 +1302,6 @@ def main():
 
     log = get_logger()
     log.info("NetSweeper %s avviato", VERSION)
-    set_language(str(config.get("language", "it")))
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
     icon_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),

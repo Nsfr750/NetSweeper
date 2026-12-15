@@ -531,6 +531,8 @@ tr(text: str) -> str               # traduce dal dizionario italiano all'attiva
 
 I dizionari stanno in `lang/translations.py` (`TRANSLATIONS["en"]` mappa le
 stringhe sorgente italiane). Le stringhe non tradotte restano in italiano.
+Il testo lungo della guida è per-documento: `help.HELP_HTML` contiene un
+HTML per lingua selezionato da `help.help_html()` secondo `language()`.
 
 ---
 

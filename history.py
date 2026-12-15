@@ -96,7 +96,7 @@ class HistoryDialog(QDialog):
         if not ids:
             return
         if len(ids) == 1:
-            msg = f"Eliminare la scansione #{ids[0]}?"
+            msg = tr("Eliminare la scansione #{sid}?").format(sid=ids[0])
         else:
             msg = f"{tr('Eliminare le scansioni selezionate')} ({len(ids)})?"
         if QMessageBox.question(self, tr("Elimina"), msg) == QMessageBox.Yes:

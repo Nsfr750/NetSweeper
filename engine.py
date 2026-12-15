@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 import db
+from lang.language_manager import tr
 from version import VERSION
 
 MAX_HOSTS = 65536
@@ -1453,18 +1454,20 @@ def run_headless(opts) -> int:
         tcp_ports = parse_ports(opts.ports, TOP_PORTS) if opts.tcp else []
         udp_ports = parse_ports(opts.udp_ports, UDP_PORTS) if opts.udp_ports else []
     except Exception as e:
-        print(f"Input non valido: {e}", file=sys.stderr)
+        print(f"{tr('Input non valido')}: {e}", file=sys.stderr)
         return 2
     if not hosts or not (tcp_ports or udp_ports):
-        print("Nessun bersaglio o nessuna porta.", file=sys.stderr)
+        print(tr("Nessun bersaglio o nessuna porta."), file=sys.stderr)
         return 2
     rules = RuleSet()
     for rf in opts.rules or []:
         try:
             added, skipped, errs = rules.import_file(rf, opts.replace_rules)
-            print(f"Regole da {rf}: +{added} (dup {skipped}, errori {len(errs)})")
+            print(tr("Regole da {f}: +{a} (dup {s}, errori {e})")
+                  .format(f=rf, a=added, s=skipped, e=len(errs)))
         except (OSError, ValueError) as e:
-            print(f"Regole non importate da {rf}: {e}", file=sys.stderr)
+            print(tr("Regole non importate da {f}: {e}").format(f=rf, e=e),
+                  file=sys.stderr)
             return 2
     started = datetime.now()
     alive = hosts
@@ -1473,9 +1476,9 @@ def run_headless(opts) -> int:
             res = [r for r in ex.map(lambda h: check_host_alive(h, opts.timeout),
                                      hosts) if r]
         alive = [r[0] for r in res]
-        print(f"Host attivi: {len(alive)}/{len(hosts)}")
+        print(tr("Host attivi: {a}/{n}").format(a=len(alive), n=len(hosts)))
     if not alive:
-        print("Nessun host attivo.")
+        print(tr("Nessun host attivo."))
         return 1
 
     syn_failed = syn_v6_warned = False
@@ -1487,7 +1490,7 @@ def run_headless(opts) -> int:
             if ":" in h:
                 if not syn_v6_warned:
                     syn_v6_warned = True
-                    print("SYN scan non supportata su IPv6: uso la connect scan",
+                    print(tr("SYN scan non supportata su IPv6: uso la connect scan"),
                           file=sys.stderr)
             else:
                 try:
@@ -1497,8 +1500,8 @@ def run_headless(opts) -> int:
                 except (OSError, PermissionError):
                     if not syn_failed:
                         syn_failed = True
-                        print("SYN scan non disponibile su questo sistema "
-                              "(privilegi/driver richiesti): uso la connect scan",
+                        print(tr("SYN scan non disponibile su questo sistema "
+                                 "(privilegi/driver richiesti): uso la connect scan"),
                               file=sys.stderr)
         return tcp_scan_item(h, p, timeout, rules_list)
 
@@ -1516,16 +1519,18 @@ def run_headless(opts) -> int:
                 targets=opts.targets, n_hosts=len(hosts),
                 tcp_count=len(tcp_ports), udp_count=len(udp_ports),
                 discovery=opts.discovery)
-    print(f"Servizi aperti: {len(open_ports)} — problemi: {len(findings)}")
+    print(tr("Servizi aperti: {op} — problemi: {f}")
+          .format(op=len(open_ports), f=len(findings)))
     for out in opts.out or []:
         try:
             write_output(out, meta, open_ports, findings)
-            print(f"Scritto {out}")
+            print(tr("Scritto {out}").format(out=out))
         except OSError as e:
-            print(f"Impossibile scrivere {out}: {e}", file=sys.stderr)
+            print(tr("Impossibile scrivere {out}: {e}").format(out=out, e=e),
+                  file=sys.stderr)
     if opts.db:
         sid = db.save_scan(meta, open_ports, findings)
-        print(f"Scansione salvata nello storico (id={sid})")
+        print(tr("Scansione salvata nello storico (id={sid})").format(sid=sid))
     return 0
 
 

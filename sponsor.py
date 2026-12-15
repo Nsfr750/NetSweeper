@@ -66,20 +66,20 @@ class SponsorDialog(QDialog):
         lay = QVBoxLayout(self)
 
         lay.addWidget(QLabel(
-            "NetSweeper è software libero. Se lo trovi utile, "
-            "puoi sostenere lo sviluppo con una donazione:"))
+            tr("NetSweeper è software libero. Se lo trovi utile, "
+               "puoi sostenere lo sviluppo con una donazione:")))
 
         lay.addWidget(_donation_box(
             "PayPal", PAYPAL_URL,
             f"<b>PayPal</b><br><a href='{PAYPAL_URL}'>{PAYPAL_URL}</a><br>"
-            "<small>Inquadra il QR per aprire la pagina di donazione.</small>"))
+            f"<small>{tr('Inquadra il QR per aprire la pagina di donazione.')}</small>"))
 
         monero_uri = f"monero:{MONERO_ADDRESS}"
         lay.addWidget(_donation_box(
             "Monero (XMR)", monero_uri,
             f"<b>Monero</b><br><small style='font-family:monospace;'>"
             f"{MONERO_ADDRESS}</small><br>"
-            "<small>Inquadra il QR con un wallet compatibile URI monero:.</small>"))
+            f"<small>{tr('Inquadra il QR con un wallet compatibile URI monero:.')}</small>"))
 
         row = QHBoxLayout()
         row.addStretch()

@@ -34,16 +34,16 @@ class AboutDialog(QDialog):
         lay.addWidget(title)
 
         info = QLabel(
-            f"<p align='center'><b>Versione {VERSION}</b><br>"
-            "Scanner di rete e rilevatore di esposizioni rischiose.</p>"
-            f"<p align='center'>Sviluppato da <b>{AUTHOR}</b> — {ORGANIZATION}<br>"
+            f"<p align='center'><b>{tr('Versione')} {VERSION}</b><br>"
+            f"{tr('Scanner di rete e rilevatore di esposizioni rischiose.')}</p>"
+            f"<p align='center'>{tr('Sviluppato da')} <b>{AUTHOR}</b> — {ORGANIZATION}<br>"
             f"<a href='{WEBSITE}'>{WEBSITE}</a><br>"
             f"<a href='{GITHUB}'>{GITHUB}</a><br>"
             f"<a href='mailto:{EMAIL}'>{EMAIL}</a></p>"
             f"<p align='center'><small>{COPYRIGHT}<br>"
-            f"Licenza {LICENSE}</small></p>"
-            "<p align='center'><small>Usare solo su reti e sistemi per cui si ha "
-            "un'autorizzazione esplicita.</small></p>")
+            f"{tr('Licenza')} {LICENSE}</small></p>"
+            f"<p align='center'><small>{tr('Usare solo su reti e sistemi per cui si ha '
+                                           'un\'autorizzazione esplicita.')}</small></p>")
         info.setOpenExternalLinks(True)
         info.setTextFormat(Qt.RichText)
         info.setWordWrap(True)

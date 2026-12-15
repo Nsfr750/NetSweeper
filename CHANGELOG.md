@@ -35,6 +35,12 @@ e il progetto aderisce al [Semantic Versioning 2.0.0](https://semver.org/lang/it
   store, `--verify-only`. `compile.py --sign [--sign-args "..."]`
   firma l'exe con Authenticode PRIMA del sidecar Ed25519; il flag è
   ignorato fuori Windows.
+- Copertura completa della traduzione inglese: tutte le stringhe `tr()`
+  dell'interfaccia (215) hanno la traduzione EN — placeholder, tooltip,
+  filtri dei file dialog, messaggi di log/stato dello scanner, dialog
+  Informazioni/Sponsor/Log/storico, confronto scansioni, aiuto CLI
+  (`--help` tradotto in base a `config.language`). Il testo della guida è
+  ora bilingue (`help.HELP_HTML` per lingua).
 - `INST/installer.nsi`: installer NSIS per-utente (`%LOCALAPPDATA%`,
   nessun admin richiesto — l'app scrive `config.json`/`logs/` accanto
   all'exe) che impacchetta `dist/NetSweeper.exe` più i sidecar di firma
