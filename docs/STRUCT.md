@@ -32,6 +32,7 @@ NetSweeper/
 │
 ├── docs/                   # Documentation
 │   ├── API.md              # Engine API for programmatic use
+│   ├── SECURITY.md         # Security policy (read by GitHub from docs/)
 │   ├── SIGNING.md          # Ed25519 signing flow for rule publishers
 │   └── STRUCT.md           # This file
 │
@@ -63,7 +64,6 @@ NetSweeper/
 ├── README.md               # Main documentation
 ├── CHANGELOG.md            # Version history
 ├── TO_DO.md                # Planned tasks
-├── SECURITY.md             # Security policy
 ├── LICENSE                 # GPLv3 license
 └── config.json             # User preferences (generated at runtime)
 ```
