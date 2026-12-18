@@ -1,64 +1,65 @@
 # NetSweeper
 
-Scanner di rete e rilevatore di esposizioni rischiose con interfaccia grafica **PySide6**.
+Network scanner and risky-exposure detector with a **PySide6** GUI.
 
-> ⚠️ **Usare solo su reti e sistemi per cui si dispone di un'autorizzazione esplicita.**
-> La scansione di porte e il banner grabbing su sistemi di terzi senza consenso possono
-> essere illegali. L'applicazione richiede una conferma di autorizzazione prima di ogni
-> scansione.
+> ⚠️ **Use only on networks and systems you are explicitly authorized to scan.**
+> Port scanning and banner grabbing on third-party systems without consent may
+> be illegal. The application requires an authorization confirmation before
+> every scan.
 
-## Funzionalità
+## Features
 
-- **Discovery host** — ping ICMP con fallback su porte TCP comuni (rileva anche host che non rispondono al ping).
-  Il **TTL** della risposta alimenta una stima euristica del sistema operativo.
-- **IPv6** — bersagli letterali e CIDR v6, ping `-6` e hostname solo-v6.
-- **Scansione porte TCP** multi-thread con identificazione del servizio e **banner grabbing**.
-  Opzionale **SYN scan** via raw socket (sperimentale, con fallback alla connect scan).
-- **Scansione porte UDP** con probe specifici per DNS, NTP, SNMP, NetBIOS, SSDP, TFTP, IPMI,
-  MSSQL Browser, Memcached, SIP, IKE/ISAKMP (e NAT-T), mDNS, CLDAP/Active Directory,
-  QUIC/HTTP3, STUN/TURN, OpenVPN, CoAP, XDMCP e A2S (Source engine).
-- **Rilevamento di esposizioni rischiose** — oltre 30 regole predefinite per porte (TCP e UDP) e banner:
-  - versioni note come vulnerabili (es. vsFTPd 2.3.4, Apache 2.4.49/50),
-  - software a fine vita (Apache 2.2, IIS ≤ 7, PHP 5/7.0-7.3, OpenSSL ≤ 1.0, OpenSSH < 8.5),
-  - servizi senza autenticazione (Redis, Memcached, Elasticsearch, FTP anonimo, SNMP `public`),
-  - resolver DNS aperti, TLS obsoleti, header di sicurezza HTTP mancanti.
-- **Controlli auth-safe** — VNC senza password, MQTT anonimo, Zookeeper e MongoDB aperti,
-  console Kibana esposta.
-- **Fingerprinting TLS** — certificato (soggetto, emittente, autofirma, giorni alla scadenza)
-  e cipher suite debole.
-- **Regole personalizzabili** — editor grafico, import/export JSON e
-  **aggiornamento online** da URL https con verifica SHA-256 e, se configurata
-  una chiave pubblica, **firma Ed25519** (sidecar `<url>.sig`; flusso di
-  firma per i publisher in [docs/SIGNING.md](docs/SIGNING.md)).
-- **Ricerca CVE** — interrogazione dell'API NVD dal menu Strumenti, con prefill
-  dal finding selezionato e ricerca per **CPE** ricavato dal banner.
-- **Tema scuro/chiaro** e **preferenze persistenti** in `config.json`
-  (lingua, tema e ultima configurazione di scansione ricordati tra gli avvii).
-- **Esportazione dati** in JSON, CSV, XML (stile Nmap) e Markdown.
-- **Report professionale** in HTML e PDF (A4), con riepilogo per severità, per host e dettaglio dei problemi.
-- **Storico scansioni** su SQLite (`logs/scans.db`) con dialog di consultazione e caricamento.
-- **Confronto scansioni** — diff di porte e problemi rispetto a un export JSON precedente.
-- **Profili di scansione** e **schedulazione** (ripetizione ogni N minuti).
-- **Interfaccia multilingua** — italiano e inglese, cambio live dal menu Strumenti.
-- **CLI headless** — `--cli` per l'uso da script senza GUI.
-- **Severità** a 5 livelli: `CRITICA`, `ALTA`, `MEDIA`, `BASSA`, `INFO`.
-- **Barra dei menu** — File (Profili, Esporta, Report, Esci), Strumenti (Regole, Aggiornamento online,
-  Storico, Confronta, Log, Lingua), Aiuto (Guida, Sponsor, Informazioni).
-- **Logging su file** — `logs/net_sweeper.log` con rotazione, consultabile da
-  *Strumenti → Visualizza log*.
+- **Host discovery** — ICMP ping with fallback on common TCP ports (detects hosts that do not answer ping).
+  The response **TTL** feeds a heuristic OS guess.
+- **IPv6** — literal and CIDR v6 targets, `-6` ping and v6-only hostnames.
+- **TCP port scan** multi-threaded with service identification and **banner grabbing**.
+  Optional **SYN scan** via raw socket (experimental, with connect-scan fallback).
+- **UDP port scan** with dedicated probes for DNS, NTP, SNMP, NetBIOS, SSDP, TFTP, IPMI,
+  MSSQL Browser, Memcached, SIP, IKE/ISAKMP (and NAT-T), mDNS, CLDAP/Active Directory,
+  QUIC/HTTP3, STUN/TURN, OpenVPN, CoAP, XDMCP and A2S (Source engine).
+- **Risky-exposure detection** — 30+ predefined rules for ports (TCP and UDP) and banners:
+  - versions known to be vulnerable (e.g. vsFTPd 2.3.4, Apache 2.4.49/50),
+  - end-of-life software (Apache 2.2, IIS ≤ 7, PHP 5/7.0-7.3, OpenSSL ≤ 1.0, OpenSSH < 8.5),
+  - unauthenticated services (Redis, Memcached, Elasticsearch, anonymous FTP, `public` SNMP),
+  - open DNS resolvers, obsolete TLS, missing HTTP security headers.
+- **Auth-safe checks** — passwordless VNC, anonymous MQTT, open Zookeeper and MongoDB,
+  exposed Kibana console.
+- **TLS fingerprinting** — certificate (subject, issuer, self-signed, days to expiry)
+  and weak cipher suite.
+- **Customizable rules** — graphical editor, JSON import/export and
+  **online update** from an https URL with SHA-256 verification and, when a public
+  key is configured, **Ed25519 signature** (`<url>.sig` sidecar; signing flow
+  for publishers in [docs/SIGNING.md](docs/SIGNING.md)).
+- **CVE search** — NVD API lookup from the Tools menu, prefilled
+  from the selected finding and **CPE** search derived from the banner.
+- **Dark/light theme** and **persistent preferences** in `config.json`
+  (language, theme and last scan configuration remembered between runs).
+- **Data export** in JSON, CSV, XML (Nmap style) and Markdown.
+- **Professional report** in HTML and PDF (A4), with per-severity and per-host
+  summaries plus issue details.
+- **Scan history** on SQLite (`logs/scans.db`) with a browse/load dialog.
+- **Scan comparison** — diff of ports and issues against a previous JSON export.
+- **Scan profiles** and **scheduling** (repeat every N minutes).
+- **Multilingual UI** — Italian and English, live switch from the Tools menu.
+- **Headless CLI** — `--cli` for scripted use without the GUI.
+- **Severity** on 5 levels: `CRITICA`, `ALTA`, `MEDIA`, `BASSA`, `INFO`.
+- **Menu bar** — File (Profiles, Export, Report, Exit), Tools (Rules, Online update,
+  History, Compare, Log, Language), Help (Guide, Sponsor, About).
+- **File logging** — `logs/net_sweeper.log` with rotation, browsable from
+  *Tools → View log*.
 
-## Requisiti
+## Requirements
 
 - Python 3.10+
 - [PySide6](https://pypi.org/project/PySide6/)
-- [qrcode](https://pypi.org/project/qrcode/) (QR del dialog Sponsor — senza PIL)
-- [pytest](https://pypi.org/project/pytest/) (solo per i test)
+- [qrcode](https://pypi.org/project/qrcode/) (Sponsor dialog QR — no PIL)
+- [pytest](https://pypi.org/project/pytest/) (tests only)
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## Installazione
+## Installation
 
 ```bash
 git clone https://github.com/Nsfr750/NetSweeper.git
@@ -66,157 +67,158 @@ cd NetSweeper
 pip install -r requirements.txt
 ```
 
-## Uso
+## Usage
 
 ```bash
 python main.py
 ```
 
-1. **Bersagli** — accetta più formati, separati da virgola, spazio o punto e virgola:
-   - IP singolo: `192.168.1.10` (anche IPv6: `::1`, `fe80::1`, `2001:db8::/126`)
-   - CIDR: `192.168.1.0/24` (max 65536 host)
-   - Range: `192.168.1.1-50` oppure `192.168.1.1-192.168.1.50` (solo IPv4)
+1. **Targets** — accepts several formats, separated by comma, space or semicolon:
+   - Single IP: `192.168.1.10` (IPv6 too: `::1`, `fe80::1`, `2001:db8::/126`)
+   - CIDR: `192.168.1.0/24` (max 65536 hosts)
+   - Range: `192.168.1.1-50` or `192.168.1.1-192.168.1.50` (IPv4 only)
    - Hostname: `server.local`
-2. **Porte TCP** — `top` (circa 50 porte comuni) oppure elenchi e intervalli: `1-1024,3306,8080`.
-3. **Porte UDP** — `top` per le porte con probe dedicato, oppure elenchi personalizzati.
-4. Regola **thread** (1–500) e **timeout** (0,2–10 s) in base alla rete.
-5. Opzionale: **SYN scan** (sperimentale), **Ripeti ogni N min** (schedulazione).
-6. Spunta la **conferma di autorizzazione** e premi **▶ Avvia scansione**.
+2. **TCP ports** — `top` (about 50 common ports) or lists and ranges: `1-1024,3306,8080`.
+3. **UDP ports** — `top` for ports with a dedicated probe, or custom lists.
+4. Tune **threads** (1–500) and **timeout** (0.2–10 s) for your network.
+5. Optional: **SYN scan** (experimental), **Repeat every N min** (scheduling).
+6. Tick the **authorization confirmation** and press **▶ Start scan**.
 
-### CLI headless
+### Headless CLI
 
 ```bash
 python main.py --cli --targets 192.168.1.0/24 --ports top \
     --out scan.json scan.csv report.html report.xml report.md
 ```
 
-Opzioni principali: `--tcp/--no-tcp`, `--udp-ports`, `--no-discovery`, `--threads`,
-`--timeout`, `--syn` (scansione SYN), `--rules file.json`, `--replace-rules`,
-`--db/--no-db` (salvataggio nello storico SQLite, attivo di default),
+Main options: `--tcp/--no-tcp`, `--udp-ports`, `--no-discovery`, `--threads`,
+`--timeout`, `--syn` (SYN scan), `--rules file.json`, `--replace-rules`,
+`--db/--no-db` (save to the SQLite history, on by default),
 `--version`.
 
-I risultati sono organizzati in tre schede: *Host e porte*, *Vulnerabilità* e *Log*.
+Results are organized in three tabs: *Hosts and ports*, *Vulnerabilities* and *Log*.
 
-### Regole di rilevamento personalizzate
+### Custom detection rules
 
-Dal pulsante **Regole…** è possibile gestire le regole direttamente dall'interfaccia:
+From the **Rules…** button you can manage rules directly in the UI:
 
-- **Nuova… / Modifica… / Elimina** — editor grafico con validazione
-  (tipo porta o versione/banner, protocollo, severità, titolo, descrizione, rimedio);
-- **Importa JSON… / Esporta regole…** — condivisione delle regole via file;
-- **Rimuovi personalizzate / Ripristina predefinite** — gestione dell'insieme attivo.
+- **New… / Edit… / Delete** — graphical editor with validation
+  (port or version/banner type, protocol, severity, title, description, remediation);
+- **Import JSON… / Export rules…** — share rules via file;
+- **Remove custom / Restore defaults** — manage the active set.
 
-Un file di esempio è incluso: [`regole_esempio.json`](regole_esempio.json).
+A sample file is included: [`regole_esempio.json`](regole_esempio.json).
 
 ```json
 {
   "port_rules": [
     {"protocol": "tcp", "port": 8080, "severity": "MEDIA",
-     "title": "Pannello di gestione esposto",
+     "title": "Exposed management panel",
      "description": "...", "remediation": "..."}
   ],
   "version_rules": [
     {"protocol": "any", "pattern": "nginx/1\\.1[0-5]\\.", "severity": "ALTA",
-     "title": "nginx obsoleto", "description": "...", "remediation": "..."}
+     "title": "obsolete nginx", "description": "...", "remediation": "..."}
   ]
 }
 ```
 
-- `severity`: `CRITICA` | `ALTA` | `MEDIA` | `BASSA` | `INFO` (accettati anche `critical`/`high`/`medium`/`low`)
+- `severity`: `CRITICA` | `ALTA` | `MEDIA` | `BASSA` | `INFO` (`critical`/`high`/`medium`/`low` also accepted)
 - `protocol`: `tcp` | `udp` | `any`
-- `pattern`: regex (case-insensitive) applicata al banner
+- `pattern`: (case-insensitive) regex applied to the banner
 
-### Export e report
+### Export and reports
 
-- **Esporta dati…** → JSON (`scan`, `open_ports`, `findings`), CSV dei findings,
-  XML in stile Nmap o Markdown del report.
-- **Report HTML/PDF…** → report formattato con riepilogo esecutivo, riepilogo per host,
-  dettaglio dei problemi con descrizione e rimedio, ed elenco dei servizi rilevati.
+- **Export data…** → JSON (`scan`, `open_ports`, `findings`), CSV of findings,
+  Nmap-style XML or Markdown report.
+- **HTML/PDF report…** → formatted report with executive summary, per-host
+  summary, issue details with description and remediation, and the list of
+  detected services.
 
-### Storico, confronto e profili
+### History, comparison and profiles
 
-- **Strumenti → Storico scansioni…** — elenco delle scansioni salvate su SQLite
-  (automatico a fine scansione), caricabili o eliminabili.
-- **Strumenti → Confronta con export JSON…** — diff di porte e problemi rispetto
-  a una scansione precedente.
-- **File → Salva/Carica profilo…** — configurazione completa della scansione
-  in JSON; l'ultima configurazione usata è comunque ripristinata a ogni avvio.
-- **Strumenti → Aggiorna regole online…** — scarica regole da URL https. Se è
-  configurata una chiave pubblica Ed25519 (`rules_pubkey` in `config.json` o
-  file `rules_pubkey.hex`), viene verificata la firma nel sidecar `<url>.sig`
-  e l'importazione è rifiutata se non valida; altrimenti si usa il checksum
-  SHA-256 del sidecar `<url>.sha256`. Per pubblicare regole firmate vedere
-  [docs/SIGNING.md](docs/SIGNING.md) e gli artefatti di esempio in `examples/`.
-- **Strumenti → Cerca CVE (NVD)…** — ricerca sull'API NVD; se è selezionato
-  un finding, la ricerca parte dal servizio e, se il banner è riconosciuto,
-  dal CPE corrispondente (es. `Apache/2.4.49` → `apache:http_server`).
-- **Strumenti → Lingua / Language** — italiano o inglese, applicato a caldo
-  e ricordato in `config.json`.
-- **Strumenti → Tema / Theme** — chiaro o scuro, persistente.
+- **Tools → Scan history…** — list of scans saved on SQLite
+  (automatic at end of scan), loadable or deletable.
+- **Tools → Compare with JSON export…** — diff of ports and issues against
+  a previous scan.
+- **File → Save/Load profile…** — complete scan configuration
+  as JSON; the last used configuration is restored at every startup anyway.
+- **Tools → Update rules online…** — download rules from an https URL. If an
+  Ed25519 public key is configured (`rules_pubkey` in `config.json` or a
+  `rules_pubkey.hex` file), the signature in the `<url>.sig` sidecar is verified
+  and the import is refused when invalid; otherwise the SHA-256 checksum in the
+  `<url>.sha256` sidecar is used. To publish signed rules see
+  [docs/SIGNING.md](docs/SIGNING.md) and the sample artifacts in `examples/`.
+- **Tools → CVE search (NVD)…** — NVD API search; if a finding is selected,
+  the search starts from the service and, when the banner is recognized,
+  from the corresponding CPE (e.g. `Apache/2.4.49` → `apache:http_server`).
+- **Tools → Language / Lingua** — Italian or English, applied live
+  and remembered in `config.json`.
+- **Tools → Theme / Tema** — light or dark, persistent.
 
-## Limiti e note
+## Limits and notes
 
-- I rilevamenti basati sui banner sono euristici: possibili falsi positivi/negativi
-  (es. patch retroportate senza cambio di versione). Verificare manualmente ogni risultato.
-- Per UDP vengono riportate solo le porte che rispondono al probe: l'assenza di risposta
-  può indicare porta chiusa, filtrata o servizio che ignora il probe.
+- Banner-based findings are heuristics: false positives/negatives are possible
+  (e.g. backported patches without a version change). Verify every result manually.
+- For UDP only ports answering the probe are reported: no response may mean
+  a closed port, a filtered port or a service that ignores the probe.
 
-## Installazione come pacchetto e build standalone
+## Install as a package and standalone build
 
-I file di build si trovano in `INST/`:
+Build files live in `INST/`:
 
 ```bash
 copy INST\pyproject.toml .   # Linux/macOS: cp INST/pyproject.toml .
-pip install .                # installa il comando `netsweeper`
-pip install .[dev,syn]       # con test e scapy (SYN scan su Windows)
+pip install .                # installs the `netsweeper` command
+pip install .[dev,syn]       # with tests and scapy (SYN scan on Windows)
 
 pip install -r INST/requirements-build.txt
-python INST/compile.py            # eseguibile one-file in dist/ (Nuitka)
-python INST/compile.py --no-onefile   # cartella standalone
+python INST/compile.py            # one-file executable in dist/ (Nuitka)
+python INST/compile.py --no-onefile   # standalone folder
 ```
 
-I comandi vanno eseguiti dalla radice del repository.
-`INST/compile.py` rigenera automaticamente `assets/icon.ico` (multi-risoluzione
-256→16 px) da `assets/icon.png` con Wand/ImageMagick e lo usa come icona
-dell'eseguibile.
+Commands must be run from the repository root.
+`INST/compile.py` automatically regenerates `assets/icon.ico` (multi-resolution
+256→16 px) from `assets/icon.png` via Wand/ImageMagick and uses it as the
+executable's icon.
 
-Nota: il SYN scan su Windows richiede `scapy` e il driver
-[Npcap](https://npcap.com) installato.
+Note: SYN scan on Windows requires `scapy` and the
+[Npcap](https://npcap.com) driver installed.
 
-## Test
+## Tests
 
 ```bash
 pytest
 ```
 
-La suite in `tests/` copre il motore non-GUI: parsing di bersagli e porte
-(anche IPv6), validazione e import/export delle regole, parsing delle risposte
-UDP, controlli auth-safe e TLS, diff, export in tutti i formati, storico SQLite,
-CLI headless e i18n.
+The suite in `tests/` covers the non-GUI engine: target and port parsing
+(including IPv6), rule validation and import/export, UDP response parsing,
+auth-safe and TLS checks, diff, export in all formats, SQLite history,
+headless CLI and i18n.
 
-## Documentazione
+## Documentation
 
-- [API.md](docs/API.md) — API del modulo per uso programmatico
-- [SECURITY.md](docs/SECURITY.md) — segnalazione vulnerabilità
+- [API.md](docs/API.md) — module API for programmatic use
+- [SECURITY.md](docs/SECURITY.md) — vulnerability reporting
 - [TO_DO.md](TO_DO.md) — roadmap
-- [STRUCT.md](docs/STRUCT.md) — struttura del progetto
-- [CHANGELOG.md](CHANGELOG.md) — cronologia delle versioni
+- [STRUCT.md](docs/STRUCT.md) — project structure
+- [CHANGELOG.md](CHANGELOG.md) — version history
 
-## Licenza
+## License
 
-Distribuito sotto licenza **GPLv3** — vedi [LICENSE](LICENSE) per il riepilogo
-e il link al testo completo.
+Distributed under the **GPLv3** license — see [LICENSE](LICENSE) for the summary
+and the link to the full text.
 
 © Copyright 2024-2026 Nsfr750 - All rights reserved.
 
-## Autore
+## Author
 
 **Nsfr750** — [Tuxxle](https://www.tuxxle.org)
 
 - GitHub: [Nsfr750](https://github.com/Nsfr750)
 - Email: [nsfr750@yandex.com](mailto:nsfr750@yandex.com)
 
-## Supporta il progetto
+## Support the project
 
 - PayPal: [paypal.me/3dmega](https://paypal.me/3dmega)
 - Monero: `47Jc6MC47WJVFhiQFYwHyBNQP5BEsjUPG6tc8R37FwcTY8K5Y3LvFzveSXoGiaDQSxDrnCUBJ5WBj6Fgmsfix8VPD4w3gXF`

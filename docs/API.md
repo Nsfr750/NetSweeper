@@ -1,32 +1,32 @@
-# API di NetSweeper
+# NetSweeper API
 
-Documentazione dell'API del motore `engine.py` per uso programmatico.
-Il modulo può essere importato per riutilizzare il motore di scansione, le regole
-di rilevamento e la generazione dei report senza avviare la GUI. Le stesse
-funzioni restano accessibili anche come attributi di `net_sweeper`.
+Documentation of the `engine.py` engine API for programmatic use.
+The module can be imported to reuse the scan engine, the detection rules
+and report generation without starting the GUI. The same functions remain
+accessible as attributes of `net_sweeper` too.
 
 ```python
-import engine as ns          # solo motore, senza PySide6
-# oppure: import net_sweeper as ns   # ri-esporta il motore + GUI
+import engine as ns          # engine only, no PySide6
+# or: import net_sweeper as ns   # re-exports engine + GUI
 ```
 
-> **Nota:** `import net_sweeper` richiede PySide6; `import engine` no.
-> Usare le API solo su reti e sistemi autorizzati.
+> **Note:** `import net_sweeper` requires PySide6; `import engine` does not.
+> Use the API only on networks and systems you are authorized to scan.
 
 ---
 
-## Indice
+## Index
 
-- [Costanti](#costanti)
-- [Gestione delle regole](#gestione-delle-regole)
+- [Constants](#constants)
+- [Rules management](#rules-management)
   - [`RuleSet`](#ruleset)
   - [`make_rule()`](#make_rule)
   - [`default_rules()`](#default_rules)
-- [Parsing dell'input](#parsing-dellinput)
+- [Input parsing](#input-parsing)
   - [`expand_targets()`](#expand_targets)
   - [`parse_ports()`](#parse_ports)
   - [`host_key()`](#host_key)
-- [Discovery e stima OS](#discovery-e-stima-os)
+- [Discovery and OS guess](#discovery-and-os-guess)
   - [`ping_host()`](#ping_host)
   - [`tcp_alive()`](#tcp_alive)
   - [`check_host_alive()`](#check_host_alive)
@@ -36,13 +36,13 @@ import engine as ns          # solo motore, senza PySide6
   - [`http_probe()`](#http_probe)
   - [`udp_probe()`](#udp_probe)
   - [`udp_service_info()`](#udp_service_info)
-- [Analisi](#analisi)
+- [Analysis](#analysis)
   - [`analyze()`](#analyze)
-- [Scan item condivisi e SYN scan](#scan-item-condivisi-e-syn-scan)
+- [Shared scan items and SYN scan](#shared-scan-items-and-syn-scan)
   - [`tcp_scan_item()`](#tcp_scan_item)
   - [`udp_scan_item()`](#udp_scan_item)
   - [`syn_scan_port()`](#syn_scan_port)
-- [Confronto e regole online](#confronto-e-regole-online)
+- [Comparison and online rules](#comparison-and-online-rules)
   - [`diff_scans()`](#diff_scans)
   - [`fetch_rules()`](#fetch_rules)
   - [`sha256_hex()`](#sha256_hex)
@@ -50,72 +50,72 @@ import engine as ns          # solo motore, senza PySide6
   - [`export_xml()`](#export_xml)
   - [`export_markdown()`](#export_markdown)
   - [`write_output()`](#write_output)
-- [Report](#report)
+- [Reports](#reports)
   - [`build_report_html()`](#build_report_html)
   - [`write_pdf()`](#write_pdf)
-- [Scansione asincrona](#scansione-asincrona)
+- [Asynchronous scan](#asynchronous-scan)
   - [`ScanConfig`](#scanconfig)
   - [`ScanWorker`](#scanworker)
-- [CLI headless](#cli-headless)
+- [Headless CLI](#headless-cli)
   - [`run_headless()`](#run_headless)
-- [Modulo `db`](#modulo-db)
-- [Modulo `lang`](#modulo-lang)
-- [Modulo `config`](#modulo-config)
-- [Modulo `theme`](#modulo-theme)
-- [Modulo `ed25519`](#modulo-ed25519)
-- [Modulo `cve`](#modulo-cve)
-- [Strutture dati](#strutture-dati)
-- [Esempio completo](#esempio-completo)
+- [Module `db`](#module-db)
+- [Module `lang`](#module-lang)
+- [Module `config`](#module-config)
+- [Module `theme`](#module-theme)
+- [Module `ed25519`](#module-ed25519)
+- [Module `cve`](#module-cve)
+- [Data structures](#data-structures)
+- [Full example](#full-example)
 
 ---
 
-## Costanti
+## Constants
 
-| Nome | Tipo | Descrizione |
+| Name | Type | Description |
 | ---- | ---- | ----------- |
-| `MAX_HOSTS` | `int` | Numero massimo di host espandibili da un bersaglio (65536). |
-| `TOP_PORTS` | `list[int]` | ~50 porte TCP comuni usate dal profilo `top`. |
-| `UDP_PORTS` | `list[int]` | Porte UDP con probe dedicato: 19, 53, 69, 111, 123, 137, 161, 177, 389, 443, 500, 623, 1194, 1434, 1900, 3478, 4500, 5060, 5353, 5683, 11211, 27015. |
-| `SERVICES` | `dict[int, str]` | Mappa porta TCP → nome servizio. |
-| `UDP_SERVICES` | `dict[int, str]` | Mappa porta UDP → nome servizio. |
-| `HTTP_PORTS` | `set[int]` | Porte trattate come HTTP per il probing. |
-| `TLS_PORTS` | `set[int]` | Porte su cui viene tentato prima un probe TLS (443, 8443). |
-| `DISCOVERY_PORTS` | `list[int]` | Porte usate dal fallback TCP della discovery. |
-| `PORT_RULES` | `dict[int, tuple]` | Regole TCP predefinite: `porta → (severità, titolo, descrizione, rimedio)`. |
-| `UDP_PORT_RULES` | `dict[int, tuple]` | Regole UDP predefinite (scattano solo a risposta confermata). |
-| `VERSION_RULES` | `list[tuple]` | Regole su banner: `(regex, severità, titolo, descrizione, rimedio)`. |
-| `SEV_RANK` | `dict[str, int]` | Ordine severità: `CRITICA=4, ALTA=3, MEDIA=2, BASSA=1, INFO=0`. |
-| `RANK_SEV` | `dict[int, str]` | Mappa inversa di `SEV_RANK`. |
-| `SEV_COLOR` | `dict[str, str]` | Colore esadecimale per severità (UI e report). |
-| `UDP_PROBES` | `dict[int, bytes]` | Payload dei probe UDP per porta. Protocolli coperti: chargen, DNS, TFTP, rpcbind, NTP, NetBIOS-NS, SNMP, XDMCP, CLDAP, QUIC (version negotiation), IKE/ISAKMP e NAT-T, IPMI/RMCP, OpenVPN, MSSQL Browser, SSDP, STUN/TURN, SIP, mDNS, CoAP, Memcached, A2S. |
+| `MAX_HOSTS` | `int` | Maximum number of hosts expandable from a target (65536). |
+| `TOP_PORTS` | `list[int]` | ~50 common TCP ports used by the `top` profile. |
+| `UDP_PORTS` | `list[int]` | UDP ports with a dedicated probe: 19, 53, 69, 111, 123, 137, 161, 177, 389, 443, 500, 623, 1194, 1434, 1900, 3478, 4500, 5060, 5353, 5683, 11211, 27015. |
+| `SERVICES` | `dict[int, str]` | TCP port → service name map. |
+| `UDP_SERVICES` | `dict[int, str]` | UDP port → service name map. |
+| `HTTP_PORTS` | `set[int]` | Ports treated as HTTP for probing. |
+| `TLS_PORTS` | `set[int]` | Ports where a TLS probe is tried first (443, 8443). |
+| `DISCOVERY_PORTS` | `list[int]` | Ports used by the discovery TCP fallback. |
+| `PORT_RULES` | `dict[int, tuple]` | Predefined TCP rules: `port → (severity, title, description, remediation)`. |
+| `UDP_PORT_RULES` | `dict[int, tuple]` | Predefined UDP rules (only fire on a confirmed response). |
+| `VERSION_RULES` | `list[tuple]` | Banner rules: `(regex, severity, title, description, remediation)`. |
+| `SEV_RANK` | `dict[str, int]` | Severity order: `CRITICA=4, ALTA=3, MEDIA=2, BASSA=1, INFO=0`. |
+| `RANK_SEV` | `dict[int, str]` | Inverse map of `SEV_RANK`. |
+| `SEV_COLOR` | `dict[str, str]` | Hex color per severity (UI and report). |
+| `UDP_PROBES` | `dict[int, bytes]` | UDP probe payloads per port. Covered protocols: chargen, DNS, TFTP, rpcbind, NTP, NetBIOS-NS, SNMP, XDMCP, CLDAP, QUIC (version negotiation), IKE/ISAKMP and NAT-T, IPMI/RMCP, OpenVPN, MSSQL Browser, SSDP, STUN/TURN, SIP, mDNS, CoAP, Memcached, A2S. |
 
 ---
 
-## Gestione delle regole
+## Rules management
 
 ### `RuleSet`
 
-Contenitore delle regole attive (predefinite + personalizzate).
+Container of the active rules (predefined + custom).
 
 ```python
 rs = ns.RuleSet()
 added, skipped, errors = rs.import_file("regole_esempio.json")
-rs.export_file("regole_esportate.json")
+rs.export_file("exported_rules.json")
 ```
 
-#### Metodi
+#### Methods
 
-| Metodo | Firma | Descrizione |
-| ------ | ----- | ----------- |
-| `custom_count()` | `() -> int` | Numero di regole con origine `personalizzata`. |
-| `reset()` | `() -> None` | Ripristina le sole regole predefinite. |
-| `remove_custom()` | `() -> int` | Rimuove le regole personalizzate; restituisce quante ne ha rimosse. |
-| `import_file(path, replace=False)` | `(str, bool) -> (int, int, list[str])` | Importa regole da JSON. Restituisce `(aggiunte, duplicate_saltate, errori)`. Solleva `ValueError`/`OSError` su file non valido. |
-| `export_file(path)` | `(str) -> None` | Esporta tutte le regole attive in JSON. |
+| Method | Signature | Description |
+| ------ | --------- | ----------- |
+| `custom_count()` | `() -> int` | Number of rules with origin `personalizzata`. |
+| `reset()` | `() -> None` | Restores only the predefined rules. |
+| `remove_custom()` | `() -> int` | Removes the custom rules; returns how many were removed. |
+| `import_file(path, replace=False)` | `(str, bool) -> (int, int, list[str])` | Imports rules from JSON. Returns `(added, skipped_duplicates, errors)`. Raises `ValueError`/`OSError` on an invalid file. |
+| `export_file(path)` | `(str) -> None` | Exports all active rules to JSON. |
 
-#### Attributi
+#### Attributes
 
-- `rules: list[dict]` — elenco delle regole interne (vedi [Strutture dati](#strutture-dati)).
+- `rules: list[dict]` — list of internal rules (see [Data structures](#data-structures)).
 
 ### `make_rule()`
 
@@ -123,11 +123,11 @@ rs.export_file("regole_esportate.json")
 make_rule(d: dict, kind: str, origin: str) -> dict
 ```
 
-Valida un dizionario proveniente da JSON e lo converte in una regola interna.
-Solleva `ValueError` se la regola non è valida.
+Validates a dictionary coming from JSON and converts it to an internal rule.
+Raises `ValueError` if the rule is invalid.
 
-- `kind`: `"port"` (richiede `port` 1–65535) o `"version"` (richiede `pattern` regex ≤ 300 caratteri).
-- `origin`: etichetta libera, es. `"predefinita"` o `"personalizzata"`.
+- `kind`: `"port"` (requires `port` 1–65535) or `"version"` (requires a `pattern` regex ≤ 300 chars).
+- `origin`: free label, e.g. `"predefinita"` or `"personalizzata"`.
 
 ### `default_rules()`
 
@@ -135,11 +135,11 @@ Solleva `ValueError` se la regola non è valida.
 default_rules() -> list[dict]
 ```
 
-Restituisce la lista delle regole predefinite (porte TCP, porte UDP, banner).
+Returns the list of predefined rules (TCP ports, UDP ports, banners).
 
 ---
 
-## Parsing dell'input
+## Input parsing
 
 ### `expand_targets()`
 
@@ -147,15 +147,15 @@ Restituisce la lista delle regole predefinite (porte TCP, porte UDP, banner).
 expand_targets(text: str) -> list[str]
 ```
 
-Espande una specifica di bersagli in una lista di IP (deduplicati, max `MAX_HOSTS`).
-Accetta, separati da virgola/spazio/`;`:
+Expands a target spec into a list of IPs (deduplicated, max `MAX_HOSTS`).
+Accepts, separated by comma/space/`;`:
 
-- IP singoli (`192.168.1.10`, anche IPv6 `::1` con o senza parentesi quadre)
-- CIDR (`10.0.0.0/24`, `2001:db8::/126`; reti ≤ 2 indirizzi includono network e broadcast)
-- Range (`192.168.1.1-50` o `192.168.1.1-192.168.1.50` — solo IPv4)
-- Hostname (risolti via DNS, sia IPv4 sia IPv6)
+- Single IPs (`192.168.1.10`, IPv6 too `::1` with or without brackets)
+- CIDR (`10.0.0.0/24`, `2001:db8::/126`; networks ≤ 2 addresses include network and broadcast)
+- Ranges (`192.168.1.1-50` or `192.168.1.1-192.168.1.50` — IPv4 only)
+- Hostnames (resolved via DNS, both IPv4 and IPv6)
 
-Solleva `ValueError` su input non valido o reti troppo ampie.
+Raises `ValueError` on invalid input or too-large networks.
 
 ### `parse_ports()`
 
@@ -163,12 +163,12 @@ Solleva `ValueError` su input non valido o reti troppo ampie.
 parse_ports(text: str, default=None) -> list[int]
 ```
 
-Converte una specifica di porte in lista ordinata di interi.
+Converts a port spec into a sorted list of integers.
 
-- `"top"`, `"comuni"` o stringa vuota → `default` (di default `TOP_PORTS`)
-- Elenchi e intervalli: `"1-1024,3306,8080"`
+- `"top"`, `"comuni"` or an empty string → `default` (defaults to `TOP_PORTS`)
+- Lists and ranges: `"1-1024,3306,8080"`
 
-Solleva `ValueError` per porte fuori da 1–65535.
+Raises `ValueError` for ports outside 1–65535.
 
 ### `host_key()`
 
@@ -176,11 +176,11 @@ Solleva `ValueError` per porte fuori da 1–65535.
 host_key(h: str) -> tuple
 ```
 
-Chiave di ordinamento: gli IP validi si ordinano numericamente prima degli altri.
+Sorting key: valid IPs sort numerically before everything else.
 
 ---
 
-## Discovery e stima OS
+## Discovery and OS guess
 
 ### `ping_host()`
 
@@ -188,9 +188,9 @@ Chiave di ordinamento: gli IP validi si ordinano numericamente prima degli altri
 ping_host(host: str, timeout: float) -> tuple[bool, int | None]
 ```
 
-Invia un ICMP echo tramite il comando `ping` di sistema (`-6` per gli IPv6).
-Restituisce `(risposto, ttl)`; il TTL può essere `None` se non ricavabile
-dall'output del comando.
+Sends an ICMP echo via the system `ping` command (`-6` for IPv6).
+Returns `(answered, ttl)`; the TTL may be `None` if it cannot be parsed
+from the command output.
 
 ### `tcp_alive()`
 
@@ -198,8 +198,8 @@ dall'output del comando.
 tcp_alive(host: str, timeout: float) -> bool
 ```
 
-Fallback della discovery: `True` se almeno una delle `DISCOVERY_PORTS` accetta
-una connessione TCP.
+Discovery fallback: `True` if at least one of the `DISCOVERY_PORTS` accepts
+a TCP connection.
 
 ### `check_host_alive()`
 
@@ -207,8 +207,8 @@ una connessione TCP.
 check_host_alive(host: str, timeout: float) -> tuple[str, str, str] | None
 ```
 
-Combina ping e fallback TCP. Se l'host è attivo restituisce
-`(host, nome_dns, stima_os)`, altrimenti `None`.
+Combines ping and the TCP fallback. If the host is up returns
+`(host, dns_name, os_guess)`, otherwise `None`.
 
 ### `guess_os()`
 
@@ -216,8 +216,8 @@ Combina ping e fallback TCP. Se l'host è attivo restituisce
 guess_os(ttl: int | None) -> str
 ```
 
-Stima euristica del sistema operativo dal TTL: `≤64` → Linux/Unix/macOS,
-`≤128` → Windows, `>128` → router/appliance, `None` → stringa vuota.
+Heuristic OS guess from the TTL: `≤64` → Linux/Unix/macOS,
+`≤128` → Windows, `>128` → router/appliance, `None` → empty string.
 
 ---
 
@@ -229,16 +229,16 @@ Stima euristica del sistema operativo dal TTL: `≤64` → Linux/Unix/macOS,
 probe_service(host: str, port: int, timeout: float) -> tuple[str, str, dict]
 ```
 
-Probe TCP su una porta già nota come aperta. Restituisce `(servizio, banner, meta)`.
+TCP probe on a port already known to be open. Returns `(service, banner, meta)`.
 
-- Su `HTTP_PORTS`/`TLS_PORTS` esegue `http_probe` (su 443/8443 tenta prima TLS poi plaintext).
-- Probe specifici per Redis (`PING`), Memcached (`version`), FTP (login anonimo).
-- Probe auth-safe: VNC (`RFB`, security type None → `vnc_noauth`), MQTT
-  (`CONNECT` anonimo → `mqtt_anon`), Zookeeper (`srvr` → `zk_open`),
+- On `HTTP_PORTS`/`TLS_PORTS` runs `http_probe` (on 443/8443 tries TLS first then plaintext).
+- Dedicated probes for Redis (`PING`), Memcached (`version`), FTP (anonymous login).
+- Auth-safe probes: VNC (`RFB`, security type None → `vnc_noauth`), MQTT
+  (anonymous `CONNECT` → `mqtt_anon`), Zookeeper (`srvr` → `zk_open`),
   MongoDB (`isMaster` → `mongo_noauth`).
-- `meta` può contenere: `redis_noauth`, `memcached_open`, `ftp_anon`,
+- `meta` may contain: `redis_noauth`, `memcached_open`, `ftp_anon`,
   `vnc_noauth`, `mqtt_anon`, `zk_open`, `mongo_noauth`, `headers`, `body`,
-  `status`, `tls`, `https`, più i campi del fingerprint TLS (vedi `http_probe`).
+  `status`, `tls`, `https`, plus the TLS fingerprint fields (see `http_probe`).
 
 ### `http_probe()`
 
@@ -246,12 +246,12 @@ Probe TCP su una porta già nota come aperta. Restituisce `(servizio, banner, me
 http_probe(host: str, port: int, timeout: float, tls: bool) -> tuple[str, dict]
 ```
 
-Esegue una richiesta HTTP (`HEAD`, oppure `GET /` su Elasticsearch / `GET /version` su Docker API).
-Restituisce `(banner, meta)` dove `meta` include `status`, `headers`, `body` (max 2000 car.), `https`, `tls`.
+Performs an HTTP request (`HEAD`, or `GET /` on Elasticsearch / `GET /version` on Docker API).
+Returns `(banner, meta)` where `meta` includes `status`, `headers`, `body` (max 2000 chars), `https`, `tls`.
 
-Su connessione TLS raccoglie anche il fingerprint: `cert_cn` (common name del
-soggetto), `cert_issuer`, `cert_expiry`, `cert_days` (giorni alla scadenza,
-negativi se scaduto), `cert_selfsigned` e `cipher` (nome della cipher suite).
+On a TLS connection it also collects the fingerprint: `cert_cn` (subject
+common name), `cert_issuer`, `cert_expiry`, `cert_days` (days to expiry,
+negative if expired), `cert_selfsigned` and `cipher` (cipher suite name).
 
 ### `udp_probe()`
 
@@ -259,8 +259,8 @@ negativi se scaduto), `cert_selfsigned` e `cipher` (nome della cipher suite).
 udp_probe(host: str, port: int, timeout: float) -> bytes | None
 ```
 
-Invia il probe UDP specifico della porta (o un byte nullo) con un retry.
-Restituisce i byte ricevuti, oppure `None` (porta chiusa, filtrata o senza risposta).
+Sends the port-specific UDP probe (or a null byte) with one retry.
+Returns the received bytes, or `None` (closed port, filtered or no response).
 
 ### `udp_service_info()`
 
@@ -268,13 +268,13 @@ Restituisce i byte ricevuti, oppure `None` (porta chiusa, filtrata o senza rispo
 udp_service_info(port: int, data: bytes) -> tuple[str, dict]
 ```
 
-Interpreta la risposta UDP. Restituisce `(banner, meta)`; `meta` può contenere
+Interprets the UDP response. Returns `(banner, meta)`; `meta` may contain
 `dns_open_resolver`, `snmp_public`, `xdmcp`, `cldap`, `quic`, `ike`, `openvpn`,
-`stun`, `sip`, `mdns`, `coap`, `a2s` (flag booleani di rilevamento).
+`stun`, `sip`, `mdns`, `coap`, `a2s` (boolean detection flags).
 
 ---
 
-## Analisi
+## Analysis
 
 ### `analyze()`
 
@@ -282,27 +282,27 @@ Interpreta la risposta UDP. Restituisce `(banner, meta)`; `meta` può contenere
 analyze(host, port, svc, banner, meta, rules, proto="tcp") -> list[dict]
 ```
 
-Applica le regole e i controlli integrati a un servizio rilevato.
-Restituisce una lista di finding (vedi [Strutture dati](#strutture-dati)).
+Applies rules and built-in checks to a detected service.
+Returns a list of findings (see [Data structures](#data-structures)).
 
-Controlli integrati oltre alle regole:
+Built-in checks beyond the rules:
 
-- TCP: Redis senza auth, Memcached aperto, FTP anonimo, Elasticsearch senza auth,
-  OpenSSH < 8.5, header di sicurezza HTTP mancanti, versione Server esposta, TLS ≤ 1.1.
-- Auth-safe: VNC senza password (`vnc_noauth`), MQTT anonimo (`mqtt_anon`),
-  Zookeeper aperto (`zk_open`), MongoDB senza auth (`mongo_noauth`),
-  console Kibana esposta (header `kbn-name`).
-- TLS: certificato scaduto (`cert_days` < 0), in scadenza (< 30 gg),
-  autofirmato (`cert_selfsigned`), cipher debole (`cipher` con RC4/DES/3DES/NULL).
-- UDP: SNMP community `public`, resolver DNS aperto.
+- TCP: Redis without auth, open Memcached, anonymous FTP, Elasticsearch without auth,
+  OpenSSH < 8.5, missing HTTP security headers, exposed Server version, TLS ≤ 1.1.
+- Auth-safe: passwordless VNC (`vnc_noauth`), anonymous MQTT (`mqtt_anon`),
+  open Zookeeper (`zk_open`), MongoDB without auth (`mongo_noauth`),
+  exposed Kibana console (`kbn-name` header).
+- TLS: expired certificate (`cert_days` < 0), expiring (< 30 days),
+  self-signed (`cert_selfsigned`), weak cipher (`cipher` with RC4/DES/3DES/NULL).
+- UDP: SNMP `public` community, open DNS resolver.
 
 ---
 
-## Scan item condivisi e SYN scan
+## Shared scan items and SYN scan
 
-Le funzioni seguenti incapsulano il lavoro su una singola porta e sono usate
-sia da `ScanWorker` sia dalla CLI headless. Restituiscono `None` se la porta
-non è attiva, altrimenti `(open_port_dict, findings_list)`.
+The following functions encapsulate the work on a single port and are used
+by both `ScanWorker` and the headless CLI. They return `None` if the port
+is not active, otherwise `(open_port_dict, findings_list)`.
 
 ### `tcp_scan_item()`
 
@@ -310,7 +310,7 @@ non è attiva, altrimenti `(open_port_dict, findings_list)`.
 tcp_scan_item(host, port, timeout, rules) -> tuple[dict, list] | None
 ```
 
-Connect scan TCP: se la porta accetta esegue `probe_service` + `analyze`.
+TCP connect scan: if the port accepts it runs `probe_service` + `analyze`.
 
 ### `tcp_probe_item()`
 
@@ -318,8 +318,8 @@ Connect scan TCP: se la porta accetta esegue `probe_service` + `analyze`.
 tcp_probe_item(host, port, timeout, rules) -> tuple[dict, list]
 ```
 
-Come `tcp_scan_item` ma senza il connect check iniziale: usata quando
-l'apertura della porta è già confermata (es. da `syn_scan_port`).
+Like `tcp_scan_item` but without the initial connect check: used when the
+port being open is already confirmed (e.g. by `syn_scan_port`).
 
 ### `udp_scan_item()`
 
@@ -327,7 +327,7 @@ l'apertura della porta è già confermata (es. da `syn_scan_port`).
 udp_scan_item(host, port, timeout, rules) -> tuple[dict, list] | None
 ```
 
-Probe UDP: se arriva una risposta esegue `udp_service_info` + `analyze`.
+UDP probe: if a response arrives it runs `udp_service_info` + `analyze`.
 
 ### `syn_scan_port()`
 
@@ -336,16 +336,17 @@ syn_scan_port(host: str, port: int, timeout: float,
               source_port: int = 0) -> bool
 ```
 
-Scansione TCP SYN (solo IPv4): su Linux/macOS costruisce il pacchetto SYN a
-mano via raw socket; su Windows usa Scapy (`_syn_scapy`), perché i raw socket
-TCP sono bloccati dal sistema — richiede `pip install scapy` e il driver
-[Npcap](https://npcap.com). `npcap_available()` rileva la presenza del driver.
-Solleva `PermissionError` se il mezzo non è disponibile; `ScanWorker` ricade
-in quel caso sulla connect scan.
+TCP SYN scan (IPv4 only): on Linux/macOS builds the SYN packet by hand via
+raw socket; on Windows it uses Scapy (`_syn_scapy`), because TCP raw
+sockets are blocked by the system — requires `pip install scapy` and the
+[Npcap](https://npcap.com) driver. `npcap_available()` detects the driver's
+presence.
+Raises `PermissionError` if the medium is unavailable; `ScanWorker` falls
+back to the connect scan in that case.
 
 ---
 
-## Confronto e regole online
+## Comparison and online rules
 
 ### `diff_scans()`
 
@@ -353,10 +354,10 @@ in quel caso sulla connect scan.
 diff_scans(old: dict, new_ports: list, new_findings: list) -> dict
 ```
 
-Confronta un export JSON precedente (`{"open_ports": [...], "findings": [...]}`)
-con i risultati correnti. Restituisce `{"ports_added", "ports_removed",
-"findings_added", "findings_removed"}`; porte identificate da
-`(host, protocollo, porta)` e finding da `(host, protocollo, porta, titolo)`.
+Compares a previous JSON export (`{"open_ports": [...], "findings": [...]}`)
+with the current results. Returns `{"ports_added", "ports_removed",
+"findings_added", "findings_removed"}`; ports identified by
+`(host, protocol, port)` and findings by `(host, protocol, port, title)`.
 
 ### `fetch_rules()`
 
@@ -364,11 +365,11 @@ con i risultati correnti. Restituisce `{"ports_added", "ports_removed",
 fetch_rules(url: str, timeout: float = 15) -> bytes
 ```
 
-Scarica un file di regole via **HTTPS** (le URL `http://` sollevano `ValueError`).
-I byte scaricati vanno verificati prima di applicarli: firma Ed25519 del
-sidecar `<url>.sig` se è configurata una chiave pubblica (vedi
-[Modulo `ed25519`](#modulo-ed25519)), altrimenti SHA-256 del sidecar
-`<url>.sha256`.
+Downloads a rules file over **HTTPS** (`http://` URLs raise `ValueError`).
+The downloaded bytes must be verified before being applied: Ed25519 signature
+of the `<url>.sig` sidecar if a public key is configured (see
+[Module `ed25519`](#module-ed25519)), otherwise SHA-256 of the `<url>.sha256`
+sidecar.
 
 ### `sha256_hex()`
 
@@ -376,8 +377,7 @@ sidecar `<url>.sig` se è configurata una chiave pubblica (vedi
 sha256_hex(data: bytes) -> str
 ```
 
-Digest SHA-256 esadecimale, usato per la verifica opzionale dell'integrità
-delle regole scaricate.
+Hex SHA-256 digest, used for the optional integrity check of downloaded rules.
 
 ---
 
@@ -389,8 +389,8 @@ delle regole scaricate.
 export_xml(path: str, meta: dict, open_ports: list, findings: list) -> None
 ```
 
-Scrive un XML in stile `<nmaprun>`: host, porte aperte con servizio/banner e
-finding come `hostscript` (id, output con severità e rimedio).
+Writes an `<nmaprun>`-style XML: hosts, open ports with service/banner and
+findings as `hostscript` (id, output with severity and remediation).
 
 ### `export_markdown()`
 
@@ -398,8 +398,8 @@ finding come `hostscript` (id, output con severità e rimedio).
 export_markdown(path: str, meta: dict, open_ports: list, findings: list) -> None
 ```
 
-Scrive un report Markdown: intestazione con meta, tabella dei findings per
-severità e tabella delle porte aperte.
+Writes a Markdown report: header with meta, findings table by
+severity and open ports table.
 
 ### `write_output()`
 
@@ -407,13 +407,13 @@ severità e tabella delle porte aperte.
 write_output(path: str, meta: dict, open_ports: list, findings: list) -> None
 ```
 
-Dispatcher per estensione: `.json` (export completo), `.csv` (findings),
-`.xml`, `.md`, `.html`/`.htm` (report HTML). Solleva `ValueError` su
-estensione non supportata.
+Dispatcher by extension: `.json` (full export), `.csv` (findings),
+`.xml`, `.md`, `.html`/`.htm` (HTML report). Raises `ValueError` on an
+unsupported extension.
 
 ---
 
-## Report
+## Reports
 
 ### `build_report_html()`
 
@@ -422,8 +422,8 @@ build_report_html(meta: dict, open_ports: list, findings: list,
                   rules_summary: str = "") -> str
 ```
 
-Genera il report HTML (compatibile anche con il rich text engine di Qt per il PDF).
-`meta` vedi [Strutture dati](#strutture-dati).
+Generates the HTML report (also compatible with Qt's rich text engine for the PDF).
+See [Data structures](#data-structures) for `meta`.
 
 ### `write_pdf()`
 
@@ -431,12 +431,12 @@ Genera il report HTML (compatibile anche con il rich text engine di Qt per il PD
 write_pdf(html_text: str, path: str) -> None
 ```
 
-Renderizza l'HTML in un PDF A4 tramite `QPdfWriter`. Richiede una `QApplication`
-(o `QGuiApplication`) attiva.
+Renders the HTML into an A4 PDF via `QPdfWriter`. Requires a running
+`QApplication` (or `QGuiApplication`).
 
 ---
 
-## Scansione asincrona
+## Asynchronous scan
 
 ### `ScanConfig`
 
@@ -455,31 +455,31 @@ class ScanConfig:
 
 ### `ScanWorker`
 
-`QThread` che esegue discovery + scansione TCP/UDP con `ThreadPoolExecutor`.
+`QThread` that runs discovery + TCP/UDP scan with a `ThreadPoolExecutor`.
 
-#### Segnali Qt
+#### Qt signals
 
-| Segnale | Argomenti | Emesso quando |
-| ------- | --------- | ------------- |
-| `log` | `str` | Messaggio di log |
-| `progress` | `int, int, str` | `(completati, totali, etichetta fase)` |
-| `host_up` | `str, str, str` | Host attivo `(ip, hostname, stima_os)` |
-| `port_open` | `str, str, int, str, str` | `(host, protocollo, porta, servizio, banner)` |
-| `finding` | `dict` | Problema rilevato |
-| `finished_scan` | `bool` | Fine scansione; `True` se interrotta |
+| Signal | Arguments | Emitted when |
+| ------ | --------- | ------------ |
+| `log` | `str` | Log message |
+| `progress` | `int, int, str` | `(done, total, phase label)` |
+| `host_up` | `str, str, str` | Host up `(ip, hostname, os_guess)` |
+| `port_open` | `str, str, int, str, str` | `(host, protocol, port, service, banner)` |
+| `finding` | `dict` | Issue detected |
+| `finished_scan` | `bool` | Scan finished; `True` if stopped |
 
-#### Avvio e interruzione
+#### Start and stop
 
-- `start()` — avvia il thread (eredita da `QThread`).
-- `stop()` — richiede l'interruzione (cooperativa).
+- `start()` — starts the thread (inherits from `QThread`).
+- `stop()` — requests (cooperative) interruption.
 
-Se `cfg.syn` è attivo, prima della scansione TCP il worker prova `syn_scan_port`
-su una porta di test: in caso di permessi insufficienti emette un log e usa la
-connect scan standard.
+If `cfg.syn` is enabled, before the TCP scan the worker tries `syn_scan_port`
+on a test port: on insufficient privileges it emits a log and uses the
+standard connect scan.
 
 ---
 
-## CLI headless
+## Headless CLI
 
 ```bash
 python main.py --cli --targets <spec> --ports <spec> [--udp-ports <spec>]
@@ -487,7 +487,7 @@ python main.py --cli --targets <spec> --ports <spec> [--udp-ports <spec>]
     [--replace-rules] [--no-db] --out file.json [file.csv file.xml file.md file.html]
 ```
 
-`--version` stampa la versione ed esce; `--syn` abilita la scansione TCP SYN.
+`--version` prints the version and exits; `--syn` enables the TCP SYN scan.
 
 ### `run_headless()`
 
@@ -495,144 +495,144 @@ python main.py --cli --targets <spec> --ports <spec> [--udp-ports <spec>]
 run_headless(opts: argparse.Namespace) -> int
 ```
 
-Esegue discovery + scansioni TCP/UDP senza GUI usando le stesse funzioni di
-`ScanWorker`. Opzioni principali di `opts`: `targets`, `ports`, `udp_ports`,
-`threads`, `timeout`, `discovery`, `syn`, `rules`, `replace_rules`, `out` (lista di
-file per `write_output`), `db` (salvataggio nello storico SQLite).
-Restituisce il codice di uscita (0 ok, 1 errore di input, 130 Ctrl+C).
+Runs discovery + TCP/UDP scans without GUI using the same functions as
+`ScanWorker`. Main `opts` options: `targets`, `ports`, `udp_ports`,
+`threads`, `timeout`, `discovery`, `syn`, `rules`, `replace_rules`, `out` (list of
+files for `write_output`), `db` (save to the SQLite history).
+Returns the exit code (0 ok, 1 input error, 130 Ctrl+C).
 
 ---
 
-## Modulo `db`
+## Module `db`
 
-Storico delle scansioni su SQLite (`logs/scans.db`, due tabelle: `scans` per
-il meta, `results` per porte/finding serializzati in JSON).
+Scan history on SQLite (`logs/scans.db`, two tables: `scans` for
+meta, `results` for ports/findings serialized as JSON).
 
 ```python
-save_scan(meta: dict, open_ports: list, findings: list) -> int   # → id riga
-list_scans(limit: int = 200) -> list[dict]  # meta + conteggi, più recenti prima
+save_scan(meta: dict, open_ports: list, findings: list) -> int   # → row id
+list_scans(limit: int = 200) -> list[dict]  # meta + counts, newest first
 get_scan(scan_id: int) -> dict | None       # {"scan": meta, "open_ports", "findings"}
 delete_scan(scan_id: int) -> None
 ```
 
-Le chiavi `started`/`ended` del meta sono serializzate in ISO 8601.
+The `started`/`ended` meta keys are serialized in ISO 8601.
 
 ---
 
-## Modulo `lang`
+## Module `lang`
 
-`lang/language_manager.py` espone l'internazionalizzazione:
+`lang/language_manager.py` exposes internationalization:
 
 ```python
-language() -> str                  # codice corrente ("it" | "en")
-set_language(code: str) -> bool    # False se il codice non è supportato
-tr(text: str) -> str               # traduce dal dizionario italiano all'attiva
+language() -> str                  # current code ("it" | "en")
+set_language(code: str) -> bool    # False if the code is unsupported
+tr(text: str) -> str               # translates from the Italian source to the active language
 ```
 
-I dizionari stanno in `lang/translations.py` (`TRANSLATIONS["en"]` mappa le
-stringhe sorgente italiane). Le stringhe non tradotte restano in italiano.
-Il testo lungo della guida è per-documento: `help.HELP_HTML` contiene un
-HTML per lingua selezionato da `help.help_html()` secondo `language()`.
+Dictionaries live in `lang/translations.py` (`TRANSLATIONS["en"]` maps the
+Italian source strings). Untranslated strings stay in Italian.
+The long help text is per-document: `help.HELP_HTML` contains one
+HTML per language selected by `help.help_html()` via `language()`.
 
 ---
 
-## Modulo `config`
+## Module `config`
 
-Preferenze persistenti in `config.json` accanto all'applicazione (best-effort:
-gli errori di I/O sono tollerati).
+Persistent preferences in `config.json` next to the application (best-effort:
+I/O errors are tolerated).
 
 ```python
 load() -> dict
 save() -> None
 get(key: str, default=None) -> Any
-set(key: str, value) -> None          # salva subito su disco
+set(key: str, value) -> None          # saves to disk immediately
 ```
 
-Chiavi usate: `language` ("it"|"en"), `theme` ("light"|"dark"),
-`rules_pubkey` (chiave pubblica Ed25519 esadecimale per la verifica delle
-regole remote), `last_scan` (dict con l'ultima configurazione di scansione:
-bersagli, porte, thread, timeout, flag TCP/UDP/SYN/discovery, ripetizione).
+Keys used: `language` ("it"|"en"), `theme` ("light"|"dark"),
+`rules_pubkey` (hex Ed25519 public key for remote rule verification),
+`last_scan` (dict with the last scan configuration:
+targets, ports, threads, timeout, TCP/UDP/SYN/discovery flags, repeat).
 
 ---
 
-## Modulo `theme`
+## Module `theme`
 
-Temi dell'interfaccia sullo stile Fusion.
+UI themes in Fusion style.
 
 ```python
-apply(app, mode: str) -> bool    # "light" ripristina la palette standard
-set_theme(app, mode) -> None     # applica + persiste in config
+apply(app, mode: str) -> bool    # "light" restores the standard palette
+set_theme(app, mode) -> None     # applies + persists to config
 ```
 
-Il tema scuro è una `QPalette` scura costruita a mano; i widget con
-`setStyleSheet` inline (es. pulsante Chiudi rosso) non sono influenzati.
+The dark theme is a hand-built dark `QPalette`; widgets with inline
+`setStyleSheet` (e.g. the red Close button) are unaffected.
 
 ---
 
-## Modulo `ed25519`
+## Module `ed25519`
 
-Firme Ed25519 in puro Python (RFC 8032, nessuna dipendenza).
+Pure-Python Ed25519 signatures (RFC 8032, no dependencies).
 
 ```python
 verify(signature: bytes, message: bytes, public_key: bytes) -> bool
-publickey(seed: bytes) -> bytes                     # 32 byte -> 32 byte
-sign(seed: bytes, message: bytes) -> bytes          # firma di 64 byte
+publickey(seed: bytes) -> bytes                     # 32 bytes -> 32 bytes
+sign(seed: bytes, message: bytes) -> bytes          # 64-byte signature
 ```
 
-`verify` è usata da `MainWindow.update_rules_online`: se è configurata una
-chiave pubblica (`rules_pubkey` in config o file `rules_pubkey.hex`), la
-firma è letta dal sidecar `<url>.sig` e l'importazione è rifiutata se non
-valida o non scaricabile.
+`verify` is used by `MainWindow.update_rules_online`: if a public key is
+configured (`rules_pubkey` in config or a `rules_pubkey.hex` file), the
+signature is read from the `<url>.sig` sidecar and the import is refused
+when invalid or not downloadable.
 
-`publickey` e `sign` servono a chi pubblica regole; la CLI inclusa gestisce
-chiavi e firme (vedi [SIGNING.md](SIGNING.md)):
+`publickey` and `sign` serve rule publishers; the included CLI manages
+keys and signatures (see [SIGNING.md](SIGNING.md)):
 
 ```bash
 python ed25519.py genkey            # rules_seckey.hex + rules_pubkey.hex
-python ed25519.py sign regole.json  # scrive regole.json.sig
+python ed25519.py sign regole.json  # writes regole.json.sig
 python ed25519.py verify regole.json
 ```
 
 ---
 
-## Modulo `cve`
+## Module `cve`
 
-Ricerca CVE sull'API pubblica NVD 2.0 (senza chiave, rate limit ~5 req/30 s).
+CVE search on the public NVD 2.0 API (no key, rate limit ~5 req/30 s).
 
 ```python
 parse_nvd(payload: dict) -> list[dict]         # {id,severity,score,published,description}
 search(keyword, limit=8, timeout=20) -> list[dict]
 search_cpe(cpe, limit=8, timeout=20) -> list[dict]
 cpe_from_banner(banner: str) -> str | None
-class CveDialog(QDialog)                        # ricerca con prefill + link NVD
+class CveDialog(QDialog)                        # search with prefill + NVD link
 ```
 
-`cpe_from_banner` mappa i banner dei servizi più comuni (`BANNER_CPE`,
-~50 prodotti) su un CPE 2.3 (es. `Apache/2.4.49` →
-`cpe:2.3:a:apache:http_server:2.4.49:*:*:*:*:*:*:*`); `search_cpe` usa il
-parametro `cpeName` dell'API NVD per corrispondenze precise.
+`cpe_from_banner` maps the banners of the most common services (`BANNER_CPE`,
+~50 products) to a CPE 2.3 (e.g. `Apache/2.4.49` →
+`cpe:2.3:a:apache:http_server:2.4.49:*:*:*:*:*:*:*`); `search_cpe` uses the
+NVD API `cpeName` parameter for exact matches.
 
-`CveDialog(parent, keyword, banner)` precompila la ricerca: se dal banner
-emerge un CPE la ricerca parte da quello (con ripiego automatico sulla
-parola chiave se senza risultati); doppio clic su una riga apre la pagina
-`nvd.nist.gov` della CVE.
+`CveDialog(parent, keyword, banner)` prefills the search: if a CPE emerges
+from the banner the search starts from it (with automatic fallback to the
+keyword when no results); double-clicking a row opens the
+`nvd.nist.gov` page for that CVE.
 
-## Strutture dati
+## Data structures
 
-### Regola (interna)
+### Rule (internal)
 
 ```python
 {
     "origin": "predefinita" | "personalizzata",
     "kind": "port" | "version",
     "severity": "CRITICA" | "ALTA" | "MEDIA" | "BASSA" | "INFO",
-    "title": str,            # max 200 car.
-    "description": str,      # max 1000 car.
-    "remediation": str,      # max 1000 car.
+    "title": str,            # max 200 chars
+    "description": str,      # max 1000 chars
+    "remediation": str,      # max 1000 chars
     "proto": "tcp" | "udp" | "any",
     "port": int | None,      # kind == "port"
     "pattern": str | None,   # kind == "version"
-    "regex": Pattern | None, # regex compilata (IGNORECASE)
+    "regex": Pattern | None, # compiled regex (IGNORECASE)
 }
 ```
 
@@ -646,14 +646,14 @@ parola chiave se senza risultati); doppio clic su una riga apre la pagina
 }
 ```
 
-### Porta aperta
+### Open port
 
 ```python
 {"host": str, "protocol": "tcp" | "udp", "port": int,
  "service": str, "banner": str}
 ```
 
-### Meta scansione (`scan_meta`)
+### Scan meta (`scan_meta`)
 
 ```python
 {"started": datetime, "ended": datetime | None, "stopped": bool,
@@ -661,18 +661,18 @@ parola chiave se senza risultati); doppio clic su una riga apre la pagina
  "discovery": bool}
 ```
 
-### Export JSON
+### JSON export
 
 ```json
-{"scan": {<meta con datetime in ISO 8601>},
+{"scan": {<meta with datetime in ISO 8601>},
  "open_ports": [...], "findings": [...]}
 ```
 
 ---
 
-## Esempio completo
+## Full example
 
-Scansione programmatica e generazione di un report HTML senza UI interattiva:
+Programmatic scan and HTML report generation with no interactive UI:
 
 ```python
 import sys

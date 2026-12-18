@@ -1,129 +1,129 @@
-# Struttura del progetto NetSweeper
+# NetSweeper project structure
 
-Descrizione dell'organizzazione del codice e delle directory del repository.
+Description of the code and directory organization of the repository.
 
 ```text
 NetSweeper/
-├── main.py                 # Entry point: delega a net_sweeper.main()
-├── net_sweeper.py          # GUI PySide6 e avvio (riusa il motore di engine.py)
-├── engine.py               # Motore di scansione: bersagli, probe, regole, export, CLI
-├── config.py               # Preferenze persistenti (config.json): lingua, tema, chiavi
-├── cve.py                  # Ricerca CVE sull'API pubblica NVD 2.0
-├── db.py                   # Storico delle scansioni su SQLite (logs/scans.db)
-├── ed25519.py              # Firme Ed25519 in puro Python (RFC 8032) + CLI per i publisher
-├── history.py              # Dialog dello storico delle scansioni
-├── theme.py                # Tema interfaccia chiaro/scuro
-├── menu.py                 # Costruzione della barra dei menu
-├── logger.py               # Logging centralizzato con rotazione (logs/net_sweeper.log)
-├── view_log.py             # Visualizzatore del file di log
-├── help.py                 # Dialog «Guida»
-├── about.py                # Dialog «Informazioni»
-├── sponsor.py              # Dialog «Sponsor» con QR code (senza PIL/pillow)
-├── version.py              # Versione dell'applicazione (Semantic Versioning 2.0.0)
+├── main.py                 # Entry point: delegates to net_sweeper.main()
+├── net_sweeper.py          # PySide6 GUI and startup (reuses the engine.py engine)
+├── engine.py               # Scan engine: targets, probes, rules, export, CLI
+├── config.py               # Persistent preferences (config.json): language, theme, keys
+├── cve.py                  # CVE search on the public NVD 2.0 API
+├── db.py                   # Scan history on SQLite (logs/scans.db)
+├── ed25519.py              # Pure-Python Ed25519 signatures (RFC 8032) + publisher CLI
+├── history.py              # Scan history dialog
+├── theme.py                # Light/dark UI theme
+├── menu.py                 # Menu bar construction
+├── logger.py               # Centralized logging with rotation (logs/net_sweeper.log)
+├── view_log.py             # Log file viewer
+├── help.py                 # "Help" dialog
+├── about.py                # "About" dialog
+├── sponsor.py              # "Sponsor" dialog with QR codes (no PIL/pillow)
+├── version.py              # Application version (Semantic Versioning 2.0.0)
 │
-├── lang/                   # Sistema di localizzazione
+├── lang/                   # Localization system
 │   ├── __init__.py
-│   ├── language_manager.py # Gestore lingua: tr(), set_language(), language()
-│   └── translations.py     # Dizionari delle traduzioni (it, en)
+│   ├── language_manager.py # Language manager: tr(), set_language(), language()
+│   └── translations.py     # Translation dictionaries (it, en)
 │
-├── assets/                 # Risorse grafiche
+├── assets/                 # Graphical resources
 │   ├── icon.ico
 │   └── icon.png
 │
-├── docs/                   # Documentazione
-│   ├── API.md              # API del motore per uso programmatico
-│   ├── SIGNING.md          # Flusso di firma Ed25519 per chi pubblica regole
-│   └── STRUCT.md           # Questo file
-
-├── examples/               # Artefatti di esempio per la firma delle regole
-│   ├── rules_seckey.hex    # Chiave privata di esempio (non usare per pubblicare)
-│   ├── rules_pubkey.hex    # Chiave pubblica di esempio
-│   ├── example.sig         # Firma Ed25519 di regole_esempio.json
-│   └── example.sha256      # Checksum SHA-256 di regole_esempio.json
+├── docs/                   # Documentation
+│   ├── API.md              # Engine API for programmatic use
+│   ├── SIGNING.md          # Ed25519 signing flow for rule publishers
+│   └── STRUCT.md           # This file
 │
-├── tests/                  # Test (pytest)
-│   └── test_net_sweeper.py # Test del motore (componenti non-GUI)
+├── examples/               # Sample artifacts for rule signing
+│   ├── rules_seckey.hex    # Sample private key (do not use for publishing)
+│   ├── rules_pubkey.hex    # Sample public key
+│   ├── example.sig         # Ed25519 signature of regole_esempio.json
+│   └── example.sha256      # SHA-256 checksum of regole_esempio.json
 │
-├── INST/                   # Installazione e compilazione
-│   ├── compile.py          # Compilazione standalone con Nuitka (+ firma post-build)
-│   ├── sign_build.py       # Firma/verifica del build (Ed25519 e Authenticode via env)
-│   ├── sign.py             # Firma Authenticode interattiva (PFX/getpass — vedi sign.md)
-│   ├── sign.md             # Istruzioni per sign.py e compile.py --sign
-│   ├── installer.nsi       # Installer NSIS per-utente (makensis → dist/*-Setup.exe)
-│   ├── clean_pycache.py    # Pulizia delle cartelle __pycache__
+├── tests/                  # Tests (pytest)
+│   └── test_net_sweeper.py # Engine tests (non-GUI components)
+│
+├── INST/                   # Installation and compilation
+│   ├── compile.py          # Standalone compilation with Nuitka (+ post-build signing)
+│   ├── sign_build.py       # Build signing/verification (Ed25519 and Authenticode via env)
+│   ├── sign.py             # Interactive Authenticode signing (PFX/getpass — see sign.md)
+│   ├── sign.md             # Instructions for sign.py and compile.py --sign
+│   ├── installer.nsi       # Per-user NSIS installer (makensis → dist/*-Setup.exe)
+│   ├── clean_pycache.py    # __pycache__ folder cleanup
 │   ├── pyproject.toml
-│   └── requirements-build.txt  # Dipendenze di build
+│   └── requirements-build.txt  # Build dependencies
 │
-├── logs/                   # File generati a runtime
-│   ├── scans.db            # Database SQLite dello storico scansioni
-│   └── net_sweeper.log     # File di log (rotazione automatica)
+├── logs/                   # Files generated at runtime
+│   ├── scans.db            # SQLite database of the scan history
+│   └── net_sweeper.log     # Log file (automatic rotation)
 │
-├── regole_esempio.json     # File di esempio di regole personalizzate
-├── requirements.txt        # Dipendenze runtime e di sviluppo
-├── README.md               # Documentazione principale
-├── CHANGELOG.md            # Storico delle versioni
-├── TO_DO.md                # Attività pianificate
-├── SECURITY.md             # Politica di sicurezza
-├── LICENSE                 # Licenza GPLv3
-└── config.json             # Preferenze utente (generato a runtime)
+├── regole_esempio.json     # Sample custom rules file
+├── requirements.txt        # Runtime and development dependencies
+├── README.md               # Main documentation
+├── CHANGELOG.md            # Version history
+├── TO_DO.md                # Planned tasks
+├── SECURITY.md             # Security policy
+├── LICENSE                 # GPLv3 license
+└── config.json             # User preferences (generated at runtime)
 ```
 
-## Moduli principali
+## Main modules
 
-### Nucleo applicativo
+### Application core
 
-| File | Ruolo |
-| ------ | ------ |
-| `main.py` | Entry point minimale: invoca `net_sweeper.main()`. |
-| `net_sweeper.py` | GUI PySide6 (finestra principale, dialog regole, worker `QThread`) e avvio dell'applicazione; riusa il motore di `engine.py`. |
-| `engine.py` | Motore di scansione senza dipendenze Qt: parsing bersagli/porte, discovery host, probe TCP/UDP/SYN, regole di rilevamento, export (JSON/CSV/XML/Markdown), report HTML e modalità CLI headless. Usabile come libreria (vedi `docs/API.md`). |
-| `config.py` | Lettura/scrittura delle preferenze in `config.json` accanto all'app. Tollera errori di I/O usando i default. |
-| `version.py` | Costante `VERSION` secondo Semantic Versioning 2.0.0. |
+| File | Role |
+| ---- | ---- |
+| `main.py` | Minimal entry point: invokes `net_sweeper.main()`. |
+| `net_sweeper.py` | PySide6 GUI (main window, rules dialog, `QThread` worker) and application startup; reuses the `engine.py` engine. |
+| `engine.py` | Scan engine with no Qt dependencies: target/port parsing, host discovery, TCP/UDP/SYN probes, detection rules, export (JSON/CSV/XML/Markdown), HTML report and headless CLI mode. Usable as a library (see `docs/API.md`). |
+| `config.py` | Read/write of preferences in `config.json` next to the app. Tolerates I/O errors by falling back to defaults. |
+| `version.py` | `VERSION` constant per Semantic Versioning 2.0.0. |
 
-### Supporto e sicurezza
+### Support and security
 
-| File | Ruolo |
-| ------ | ------ |
-| `cve.py` | Dialog di ricerca CVE tramite API NVD (rate limit ~5 req/30 s senza chiave), con mappa banner → CPE per ricerche precise. |
-| `db.py` | Persistenza dello storico scansioni in `logs/scans.db` (SQLite, JSON serializzato). |
-| `history.py` | Dialog per consultare, caricare ed eliminare scansioni salvate. |
-| `ed25519.py` | Verifica e firma Ed25519 per i file di regole; include una CLI (`genkey`, `sign`, `verify`, `pubkey`) per chi pubblica regole. |
+| File | Role |
+| ---- | ---- |
+| `cve.py` | CVE search dialog via the NVD API (rate limit ~5 req/30 s without a key), with a banner → CPE map for precise searches. |
+| `db.py` | Scan history persistence in `logs/scans.db` (SQLite, JSON serialized). |
+| `history.py` | Dialog to browse, load and delete saved scans. |
+| `ed25519.py` | Ed25519 verification and signing for rule files; includes a CLI (`genkey`, `sign`, `verify`, `pubkey`) for rule publishers. |
 
-### Interfaccia
+### Interface
 
-| File | Ruolo |
-| ------ | ------ |
-| `menu.py` | Costruisce la barra dei menu e collega le azioni ai dialog. |
-| `theme.py` | Palette chiaro/scuro (stile Fusion), persistita via `config`. |
-| `help.py` | Dialog «Guida» con contenuto in `QTextBrowser`. |
-| `about.py` | Dialog «Informazioni» con versione e copyright. |
-| `sponsor.py` | Dialog «Sponsor» con QR code disegnati via `QPainter` (matrice `qrcode`, nessun PIL). |
-| `view_log.py` | Visualizzatore del file di log in `QPlainTextEdit`. |
+| File | Role |
+| ---- | ---- |
+| `menu.py` | Builds the menu bar and connects actions to dialogs. |
+| `theme.py` | Light/dark palette (Fusion style), persisted via `config`. |
+| `help.py` | "Help" dialog with content in `QTextBrowser`. |
+| `about.py` | "About" dialog with version and copyright. |
+| `sponsor.py` | "Sponsor" dialog with QR codes drawn via `QPainter` (`qrcode` matrix, no PIL). |
+| `view_log.py` | Log file viewer in `QPlainTextEdit`. |
 
-### Infrastruttura
+### Infrastructure
 
-| File | Ruolo |
-| ------ | ------ |
-| `logger.py` | `RotatingFileHandler` su `logs/net_sweeper.log` (max 1 MB, 3 backup); console solo da WARNING. |
-| `lang/language_manager.py` | `tr()` per le traduzioni; la chiave è il testo sorgente in italiano. |
-| `lang/translations.py` | Dizionari `TRANSLATIONS` e codici `LANGUAGES` (nessun file JSON per le stringhe). |
+| File | Role |
+| ---- | ---- |
+| `logger.py` | `RotatingFileHandler` on `logs/net_sweeper.log` (max 1 MB, 3 backups); console only from WARNING up. |
+| `lang/language_manager.py` | `tr()` for translations; the key is the Italian source text. |
+| `lang/translations.py` | `TRANSLATIONS` dictionaries and `LANGUAGES` codes (no JSON files for strings). |
 
-## Directory
+## Directories
 
-- **`lang/`** — pacchetto di localizzazione; aggiungere una lingua significa aggiungere un dizionario a `TRANSLATIONS` e il codice a `LANGUAGES`.
-- **`assets/`** — icone dell'applicazione.
-- **`docs/`** — documentazione in Markdown.
-- **`tests/`** — test pytest dei componenti non-GUI; esecuzione con `pytest` dalla radice.
-- **`examples/`** — chiavi e firme di esempio per il flusso di pubblicazione
-  regole; la chiave privata inclusa è solo dimostrativa (vedi `docs/SIGNING.md`).
-- **`INST/`** — strumenti di build: `compile.py` produce l'eseguibile standalone con Nuitka (`dist/NetSweeper.exe`), usando Wand per la conversione dell'icona PNG→ICO; `sign_build.py` firma (Ed25519 e Authenticode) e verifica il build.
-- **`logs/`** — file generati a runtime (database dello storico e log). Non versionare i contenuti.
+- **`lang/`** — localization package; adding a language means adding a dictionary to `TRANSLATIONS` and the code to `LANGUAGES`.
+- **`assets/`** — application icons.
+- **`docs/`** — Markdown documentation.
+- **`tests/`** — pytest tests of non-GUI components; run with `pytest` from the root.
+- **`examples/`** — sample keys and signatures for the rule publishing
+  flow; the included private key is for demonstration only (see `docs/SIGNING.md`).
+- **`INST/`** — build tools: `compile.py` produces the standalone executable with Nuitka (`dist/NetSweeper.exe`), using Wand for the PNG→ICO icon conversion; `sign_build.py` signs (Ed25519 and Authenticode) and verifies the build.
+- **`logs/`** — files generated at runtime (history database and log). Do not version their contents.
 
-## File generati a runtime
+## Files generated at runtime
 
-I seguenti file sono creati dall'applicazione e non vanno modificati a mano:
+The following files are created by the application and must not be edited by hand:
 
-- `config.json` — preferenze utente (lingua, tema, chiave pubblica Ed25519).
-- `logs/scans.db` — storico delle scansioni.
-- `logs/net_sweeper.log` — log applicativo.
-- `dist/` — output della compilazione Nuitka.
+- `config.json` — user preferences (language, theme, Ed25519 public key).
+- `logs/scans.db` — scan history.
+- `logs/net_sweeper.log` — application log.
+- `dist/` — Nuitka compilation output.

@@ -1,121 +1,121 @@
-# Firma dell'eseguibile (INST/sign.py)
+# Signing the executable (INST/sign.py)
 
-`sign.py` firma `dist/NetSweeper.exe` con la firma Authenticode usando
-`signtool.exe` del Windows SDK: digest SHA-256 e timestamp RFC3161.
+`sign.py` signs `dist/NetSweeper.exe` with an Authenticode signature using
+`signtool.exe` from the Windows SDK: SHA-256 digest and RFC3161 timestamp.
 
-## Requisiti
+## Requirements
 
-- **Windows** — la firma Authenticode richiede `signtool.exe`.
-- **`signtool.exe`** — lo script lo cerca prima nel `PATH`, poi nelle
-  cartelle standard del Windows SDK
-  (`C:\Program Files (x86)\Windows Kits\10\bin\<versione>\x64\`).
-  Su questa macchina è già disponibile in `C:\Firma\signtool.EXE`.
-  Altrimenti: installare il *Windows SDK* selezionando il componente
+- **Windows** — Authenticode signing requires `signtool.exe`.
+- **`signtool.exe`** — the script looks for it first in `PATH`, then in the
+  standard Windows SDK folders
+  (`C:\Program Files (x86)\Windows Kits\10\bin\<version>\x64\`).
+  On this machine it is already available at `C:\Firma\signtool.EXE`.
+  Otherwise: install the *Windows SDK* selecting the component
   *Windows SDK Signing Tools for Desktop Apps*.
-- **Certificato** — quello predefinito è `X:\Certificati\tuxxle.pfx`
-  (certificato Tuxxle con chiave privata).
+- **Certificate** — the default one is `X:\Certificati\tuxxle.pfx`
+  (Tuxxle certificate with private key).
 
-## Uso rapido
+## Quick start
 
 ```bash
-# firma con il certificato predefinito (X:\Certificati\tuxxle.pfx)
+# sign with the default certificate (X:\Certificati\tuxxle.pfx)
 python INST/sign.py
 
-# firma direttamente dopo la build Nuitka
+# sign right after the Nuitka build
 python INST/compile.py --sign
 ```
 
-Al primo comando viene chiesta la password del PFX.
+With the first command you are asked for the PFX password.
 
-## Password del certificato
+## Certificate password
 
-La password non si passa mai sulla riga di comando. In ordine:
+The password is never passed on the command line. In order:
 
-1. variabile d'ambiente **`SIGN_PASSWORD`** — se impostata, non viene
-   chiesto nulla (comodo per build automatizzate):
+1. environment variable **`SIGN_PASSWORD`** — if set, nothing is asked
+   (handy for automated builds):
 
    ```powershell
-   $env:SIGN_PASSWORD = "la-tua-password"
+   $env:SIGN_PASSWORD = "your-password"
    python INST/sign.py
    ```
 
    ```cmd
-   set SIGN_PASSWORD=la-tua-password
+   set SIGN_PASSWORD=your-password
    python INST/sign.py
    ```
 
-2. **inserimento interattivo** — `getpass` (l'input non è mostrato).
+2. **interactive entry** — `getpass` (input is not echoed).
 
-## Opzioni
+## Options
 
-| Opzione | Descrizione |
-| ------ | ------ |
-| `--pfx FILE` | altro file certificato `.pfx`/`.p12` |
-| `--thumbprint SHA1` | certificato nello store Windows (thumbprint SHA-1) |
-| `--auto` | miglior certificato disponibile nello store (`signtool /a`) |
-| `--exe FILE` | file da firmare (default `dist\NetSweeper.exe`) |
-| `--timestamp URL` | server timestamp RFC3161 (default `http://timestamp.digicert.com`) |
-| `--no-timestamp` | firma senza timestamp (non consigliato) |
-| `--verify-only` | verifica la firma esistente senza firmare |
-| `-h`, `--help` | mostra l'aiuto completo |
+| Option | Description |
+| ------ | ----------- |
+| `--pfx FILE` | another `.pfx`/`.p12` certificate file |
+| `--thumbprint SHA1` | certificate in the Windows store (SHA-1 thumbprint) |
+| `--auto` | best available certificate in the store (`signtool /a`) |
+| `--exe FILE` | file to sign (default `dist\NetSweeper.exe`) |
+| `--timestamp URL` | RFC3161 timestamp server (default `http://timestamp.digicert.com`) |
+| `--no-timestamp` | sign without timestamp (not recommended) |
+| `--verify-only` | verify the existing signature without signing |
+| `-h`, `--help` | show full help |
 
-Le tre opzioni `--pfx` / `--thumbprint` / `--auto` si escludono a vicenda;
-senza nessuna di esse viene usato il PFX predefinito.
+The three options `--pfx` / `--thumbprint` / `--auto` are mutually exclusive;
+with none of them the default PFX is used.
 
-## Esempi
+## Examples
 
 ```bash
-# firmare un altro eseguibile
-python INST/sign.py --exe dist\altro.exe
+# sign another executable
+python INST/sign.py --exe dist\other.exe
 
-# firmare con un certificato importato nello store
+# sign with a certificate imported into the store
 python INST/sign.py --thumbprint A1B2C3D4E5F6...
 
-# verificare la firma
+# verify the signature
 python INST/sign.py --verify-only
 
-# timestamp server alternativo
+# alternative timestamp server
 python INST/sign.py --timestamp http://timestamp.sectigo.com
 
-# build + firma in un passo solo
+# build + sign in one step
 python INST/compile.py --sign --sign-args "--pfx X:\Certificati\tuxxle.pfx"
 ```
 
-## Integrazione con compile.py
+## Integration with compile.py
 
-| Comando | Effetto |
-| ------ | ------ |
-| `python INST/compile.py --sign` | build e firma col certificato predefinito |
-| `python INST/compile.py --sign --sign-args "--thumbprint A1B2…"` | build e firma con opzioni personalizzate |
+| Command | Effect |
+| ------- | ------ |
+| `python INST/compile.py --sign` | build and sign with the default certificate |
+| `python INST/compile.py --sign --sign-args "--thumbprint A1B2…"` | build and sign with custom options |
 
-`--sign` viene ignorato su Linux (Authenticode è solo per Windows).
+`--sign` is ignored on Linux (Authenticode is Windows-only).
 
-## Verifica manuale
+## Manual verification
 
 ```bash
 signtool verify /pa dist\NetSweeper.exe
 ```
 
-oppure in Esplora risorse: tasto destro su `NetSweeper.exe` →
-*Proprietà → Firme digitali*.
+or in File Explorer: right-click on `NetSweeper.exe` →
+*Properties → Digital Signatures*.
 
-## Risoluzione dei problemi
+## Troubleshooting
 
-| Problema | Causa e rimedio |
-| ------ | ------ |
-| `signtool.exe non trovato` | Windows SDK non installato o non nel PATH → installare *Signing Tools* o aggiungere la cartella `bin\x64` al PATH |
-| `file non trovato: dist\NetSweeper.exe` | compilare prima con `python INST/compile.py` |
-| `certificato non trovato` | verificare che `X:\Certificati\tuxxle.pfx` esista o usare `--pfx`/`--thumbprint` |
-| errore `0x8007000B` / password errata | password PFX sbagliata in `SIGN_PASSWORD` o all'inserimento |
-| `No signature found` alla verifica | il file non è firmato (atteso dopo una build senza `--sign`) |
-| firma valida ma SmartScreen avvisa | normale con certificati self-signed o nuovi: la reputazione si costruisce nel tempo |
+| Problem | Cause and fix |
+| ------- | ------------- |
+| `signtool.exe not found` | Windows SDK not installed or not in PATH → install *Signing Tools* or add the `bin\x64` folder to PATH |
+| `file not found: dist\NetSweeper.exe` | compile first with `python INST/compile.py` |
+| `certificate not found` | check that `X:\Certificati\tuxxle.pfx` exists or use `--pfx`/`--thumbprint` |
+| `0x8007000B` error / wrong password | wrong PFX password in `SIGN_PASSWORD` or at the prompt |
+| `No signature found` at verification | the file is not signed (expected after a build without `--sign`) |
+| valid signature but SmartScreen warns | normal with self-signed or new certificates: reputation builds over time |
 
-## Nota sul certificato
+## Note about the certificate
 
-La cartella `X:\Certificati` contiene anche `tuxxle.crt` (certificato
-pubblico) e `tuxxle.key` (chiave). Per distribuire il certificato pubblico
-agli utenti si può allegare `tuxxle.crt`/`cert.p7b`: chi lo importa in
-*Autorità di certificazione radice attendibili* considererà la firma
-attendibile anche con un certificato self-signed.
+The `X:\Certificati` folder also contains `tuxxle.crt` (public
+certificate) and `tuxxle.key` (key). To distribute the public certificate
+to users you can ship `tuxxle.crt`/`cert.p7b`: whoever imports it into
+*Trusted Root Certification Authorities* will consider the signature
+trusted even with a self-signed certificate.
 
-**Mai** committare il `.pfx` o la chiave privata nel repository.
+**Never** commit the `.pfx` or the private key to the repository.
